@@ -1,0 +1,16 @@
+== warm-up check: within-sequence AUROC on frames pos>=900 (30 s), sequences still mixed ==
+M raw+self-cal n=7 median 0.600 mean 0.548 001glslow:0.63 001glyawn:0.11 001noslow:0.90 002noyawn:0.71 005glyawn:0.45 005noyawn:0.42 006glslee:0.60
+   pooled AUROC pos>=900: 0.797; per-driver: 0.799 0.630 0.912 0.959
+M oracle drv-z n=7 median 0.686 mean 0.643 001glslow:0.86 001glyawn:0.51 001noslow:0.67 002noyawn:0.69 005glyawn:0.78 005noyawn:0.84 006glslee:0.15
+   pooled AUROC pos>=900: 0.749; per-driver: 0.844 0.781 0.687 0.768
+== seed / subsample variance of LODO raw+self-cal ==
+seed1 off1: perDrvAUC 0.780 0.681 0.885 0.863 pooled 0.787
+seed2 off2: perDrvAUC 0.804 0.700 0.878 0.879 pooled 0.799
+seed3 off0: perDrvAUC 0.774 0.685 0.885 0.876 pooled 0.790
+== optimistic personalised ceiling: within-driver blocked 5-fold (60 s blocks, all sequences of the driver) ==
+001 AUROC 0.897 rec@5%FAR 0.361 mF1 0.838
+002 AUROC 0.878 rec@5%FAR 0.614 mF1 0.783
+005 AUROC 0.805 rec@5%FAR 0.063 mF1 0.760
+006 AUROC 0.708 rec@5%FAR 0.005 mF1 0.650
+== same, pooled across all drivers (random 60 s blocks, i.e. driver seen in training) ==
+per-driver AUROC 0.878 0.737 0.880 0.801 pooled 0.826 mF1 0.777

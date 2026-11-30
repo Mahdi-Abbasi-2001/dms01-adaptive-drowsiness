@@ -1,0 +1,5 @@
+== P1 LODO causal window features ==
+cfg A (39 feats)                   pooled mF1 0.459 bAcc 0.464 recD 0.082 recA 0.501 | perDrv mF1 0.39 0.46 0.46 0.40 0.52 0.46 worst 0.390 | perDrv recD 0.12 0.01 0.13 0.03 0.18 0.02 (14s)
+cfg B (273 feats)                  pooled mF1 0.502 bAcc 0.507 recD 0.054 recA 0.583 | perDrv mF1 0.44 0.50 0.55 0.48 0.47 0.48 worst 0.438 | perDrv recD 0.10 0.02 0.14 0.00 0.00 0.00 (53s)
+cfg C (429 feats)                  pooled mF1 0.512 bAcc 0.523 recD 0.019 recA 0.636 | perDrv mF1 0.47 0.57 0.52 0.50 0.47 0.48 worst 0.469 | perDrv recD 0.00 0.03 0.05 0.00 0.00 0.01 (91s)
+C mean/std 10+60s only (old style) pooled mF1 0.533 bAcc 0.526 recD 0.116 recA 0.575 | perDrv mF1 0.44 0.57 0.55 0.54 0.48 0.57 worst 0.438 | perDrv recD 0.09 0.09 0.17 0.11 0.00 0.18 (16s)

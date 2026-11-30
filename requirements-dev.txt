@@ -1,0 +1,6 @@
+# training, evaluation, demo build and report
+-r requirements.txt
+plotly==7.1.0
+matplotlib==3.11.1
+python-docx
+pypdf

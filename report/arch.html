@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:system-ui,sans-serif}
+.box rect{fill:#f4f3ee;stroke:#8f8d85;stroke-width:.8}
+.t{font-size:14px;font-weight:600;fill:#2c2c2a}.ts{font-size:12px;fill:#5f5e5a}
+.teal rect{fill:#e1f5ee;stroke:#0f6e56;stroke-width:.8}.teal .t{fill:#085041}.teal .ts{fill:#0f6e56}
+.pur rect{fill:#eeedfe;stroke:#534ab7;stroke-width:.8}.pur .t{fill:#3c3489}.pur .ts{fill:#534ab7}
+.arr{stroke:#5f5e5a;stroke-width:1.4;fill:none}
+</style></head><body>
+<svg width="680" height="1010" viewBox="0 0 680 1010" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>
+<g class="box"><rect x="190" y="40" width="300" height="56" rx="8"/><text class="t" x="340" y="62" text-anchor="middle">Frame t</text><text class="ts" x="340" y="82" text-anchor="middle">EAR value + frame gap</text></g>
+<line class="arr" x1="340" y1="96" x2="340" y2="132" marker-end="url(#a)"/>
+<g class="box"><rect x="190" y="136" width="300" height="56" rx="8"/><text class="t" x="340" y="158" text-anchor="middle">Input quality check</text><text class="ts" x="340" y="178" text-anchor="middle">Validity, gaps, quality score</text></g>
+<path class="arr" d="M260 192 L260 212 L180 212 L180 228" marker-end="url(#a)"/><path class="arr" d="M420 192 L420 212 L500 212 L500 228" marker-end="url(#a)"/>
+<g class="teal"><rect x="40" y="232" width="280" height="56" rx="8"/><text class="t" x="180" y="254" text-anchor="middle">Raw causal features</text><text class="ts" x="180" y="274" text-anchor="middle">Multi-scale EAR and blinks</text></g>
+<g class="pur"><rect x="360" y="232" width="280" height="56" rx="8"/><text class="t" x="500" y="254" text-anchor="middle">Driver-switch / return detector</text><text class="ts" x="500" y="274" text-anchor="middle">Distribution test + profile bank</text></g>
+<line class="arr" x1="180" y1="288" x2="180" y2="324" marker-end="url(#a)"/><line class="arr" x1="500" y1="288" x2="500" y2="324" marker-end="url(#a)"/>
+<g class="teal"><rect x="40" y="328" width="280" height="56" rx="8"/><text class="t" x="180" y="350" text-anchor="middle">Static anchor model</text><text class="ts" x="180" y="370" text-anchor="middle">Frozen LightGBM ensemble</text></g>
+<g class="pur"><rect x="360" y="328" width="280" height="56" rx="8"/><text class="t" x="500" y="350" text-anchor="middle">Session self-calibration</text><text class="ts" x="500" y="370" text-anchor="middle">Open-eye q90 + blink bottoms</text></g>
+<line x1="320" y1="350" x2="356" y2="350" stroke="#1D9E75" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/><text class="ts" x="339" y="340" text-anchor="middle">guards</text>
+<line class="arr" x1="220" y1="384" x2="220" y2="420" marker-end="url(#a)"/><line class="arr" x1="500" y1="384" x2="500" y2="420" marker-end="url(#a)"/>
+<g class="box"><rect x="120" y="424" width="200" height="56" rx="8"/><text class="t" x="220" y="446" text-anchor="middle">Rollback monitor</text><text class="ts" x="220" y="466" text-anchor="middle">Anchor alarms vs baseline</text></g>
+<path d="M320 456 L340 456 L340 372 L356 372" fill="none" stroke="#888780" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<g class="pur"><rect x="360" y="424" width="280" height="56" rx="8"/><text class="t" x="500" y="446" text-anchor="middle">Calibrated features</text><text class="ts" x="500" y="466" text-anchor="middle">EAR / baseline, openness, w</text></g>
+<line class="arr" x1="500" y1="480" x2="500" y2="516" marker-end="url(#a)"/>
+<g class="pur"><rect x="360" y="520" width="280" height="56" rx="8"/><text class="t" x="500" y="542" text-anchor="middle">Adaptive model</text><text class="ts" x="500" y="562" text-anchor="middle">Raw + calibrated features</text></g>
+<path class="arr" d="M500 576 L500 596 L420 596 L420 612" marker-end="url(#a)"/>
+<path d="M80 384 L80 644 L186 644" fill="none" stroke="#1D9E75" stroke-width="1.5" marker-end="url(#a)"/>
+<g class="box"><rect x="190" y="616" width="300" height="56" rx="8"/><text class="t" x="340" y="638" text-anchor="middle">Probability calibration</text><text class="ts" x="340" y="658" text-anchor="middle">Platt scaling on out-of-fold scores</text></g>
+<line class="arr" x1="340" y1="672" x2="340" y2="708" marker-end="url(#a)"/>
+<g class="box"><rect x="190" y="712" width="300" height="56" rx="8"/><text class="t" x="340" y="734" text-anchor="middle">Uncertainty estimate</text><text class="ts" x="340" y="754" text-anchor="middle">Ensemble spread + conformal set</text></g>
+<line class="arr" x1="340" y1="768" x2="340" y2="804" marker-end="url(#a)"/>
+<path d="M60 384 L60 836 L186 836" fill="none" stroke="#1D9E75" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/><text class="ts" x="72" y="826">safety floor</text>
+<g class="box"><rect x="190" y="808" width="300" height="56" rx="8"/><text class="t" x="340" y="830" text-anchor="middle">Decision state machine</text><text class="ts" x="340" y="850" text-anchor="middle">OK · uncertain · uncertain-alert · alarm</text></g>
+<line class="arr" x1="340" y1="864" x2="340" y2="900" marker-end="url(#a)"/>
+<g class="box"><rect x="190" y="904" width="300" height="56" rx="8"/><text class="t" x="340" y="926" text-anchor="middle">Per-frame outputs</text><text class="ts" x="340" y="946" text-anchor="middle">Probability, uncertainty, status</text></g>
+<rect x="40" y="984" width="14" height="14" rx="3" fill="#e1f5ee" stroke="#0f6e56"/><text class="ts" x="60" y="995">Frozen anchor path</text>
+<rect x="210" y="984" width="14" height="14" rx="3" fill="#eeedfe" stroke="#534ab7"/><text class="ts" x="230" y="995">Self-adapting path</text>
+<line x1="390" y1="991" x2="420" y2="991" stroke="#888780" stroke-width="1.5" stroke-dasharray="4 3"/><text class="ts" x="428" y="995">Safety links</text>
+</svg></body></html>

@@ -1,0 +1,9 @@
+data/
+results/
+research_notes/
+reports/
+report/
+submission/
+.claude/
+**/__pycache__/
+dev_*.py

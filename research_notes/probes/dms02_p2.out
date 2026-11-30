@@ -1,0 +1,4 @@
+== P2 diagnostic: + lane-camera columns ==
+C + lane (diagnostic)              pooled mF1 0.639 bAcc 0.612 recD 0.282 recA 0.642 | perDrv mF1 0.54 0.66 0.66 0.69 0.54 0.63 worst 0.535 | perDrv recD 0.06 0.35 0.41 0.41 0.03 0.34 (192s)
+lane only (diagnostic)             pooled mF1 0.566 bAcc 0.530 recD 0.297 recA 0.374 | perDrv mF1 0.33 0.56 0.64 0.60 0.44 0.63 worst 0.335 | perDrv recD 0.01 0.52 0.46 0.22 0.00 0.44 (44s)
+C + lane X/Phi only                pooled mF1 0.618 bAcc 0.596 recD 0.319 recA 0.580 | perDrv mF1 0.53 0.64 0.62 0.66 0.51 0.60 worst 0.509 | perDrv recD 0.09 0.32 0.60 0.40 0.06 0.28 (95s)

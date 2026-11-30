@@ -1,0 +1,4 @@
+== P5 soft vs hard (cfg C) ==
+hard argmax, class_weight balanced pooled mF1 0.512 bAcc 0.523 recD 0.019 recA 0.636 | perDrv mF1 0.47 0.57 0.52 0.50 0.47 0.48 worst 0.469 | perDrv recD 0.00 0.03 0.05 0.00 0.00 0.01 (77s)
+soft: 3x HGB regression -> prior-scaled argmax pooled mF1 0.517 bAcc 0.689 recD 0.671 recA 0.936 | perDrv mF1 0.39 0.47 0.53 0.58 0.49 0.53 worst 0.395 | perDrv recD 0.59 0.59 0.92 0.60 0.13 0.97 (85s)
+soft: weighted replicated rows     pooled mF1 0.566 bAcc 0.687 recD 0.563 recA 0.905 | perDrv mF1 0.44 0.53 0.60 0.63 0.51 0.58 worst 0.444 | perDrv recD 0.38 0.48 0.91 0.50 0.04 0.78 (142s)

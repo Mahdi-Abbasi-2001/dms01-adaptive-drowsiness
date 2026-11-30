@@ -1,0 +1,82 @@
+== P3 label dynamics ==
+ratio autocorr lag   1s: mean 0.991
+ratio autocorr lag   5s: mean 0.940
+ratio autocorr lag  10s: mean 0.858
+ratio autocorr lag  30s: mean 0.509
+ratio autocorr lag  60s: mean 0.037
+ratio autocorr lag 120s: mean -0.078
+ratio autocorr lag 300s: mean -0.055
+mean |delta ratio| per second: {'sn': 0.0072, 'sd': 0.0041, 'sa': 0.004}  p99: {'sn': 0.062, 'sd': 0.014, 'sa': 0.052}
+label switches total 242 over 40 trips; segment length median 56 s, mean 110, p10 3, p90 289
+by trip progress: class shares, agreement with trip majority, ratio entropy:
+  H=-(S.clip(1e-9)*np.log(S.clip(1e-9))).sum(1)
+                   n  normal  drowsy   aggr  agree_maj  entropy
+prog                                                           
+(-0.001, 0.05]  1568   0.876   0.038  0.087      0.814    0.473
+(0.05, 0.1]     1546   0.787   0.100  0.114      0.798    0.671
+(0.1, 0.2]      3094   0.758   0.083  0.159      0.851    0.626
+(0.2, 0.4]      6187   0.701   0.122  0.178      0.822    0.619
+(0.4, 0.6]      6186   0.756   0.077  0.167      0.790    0.680
+(0.6, 0.8]      6187   0.755   0.073  0.172      0.843    0.600
+(0.8, 1.0]      6161   0.702   0.121  0.177      0.809    0.647
+first 60 s of every trip: share labelled normal = 0.848; first 10 s ratio_normal mean = 0.886
+corr(ratio_drowsy, trip progress) per trip mean: 0.077
+label upper bound if we knew ratio 10 s ago (persistence): mF1 0.894
+soft-label margin: share of seconds where top-2 ratio gap < 0.1: 0.055
+
+== P4 trip-level ==
+      drv     n  maj    mn    md    ma    fd    fa  beh
+trip                                                   
+D1_t0  D1   623    0  0.77  0.11  0.13  0.00  0.00    0
+D1_t1  D1   626    0  0.81  0.13  0.06  0.00  0.00    0
+D1_t2  D1   863    0  0.80  0.08  0.12  0.02  0.00    0
+D1_t3  D1   736    0  0.61  0.06  0.33  0.00  0.14    0
+D1_t4  D1   938    0  0.49  0.42  0.09  0.40  0.00    1
+D1_t5  D1   514    2  0.29  0.14  0.57  0.00  0.88    2
+D1_t6  D1   499    0  0.55  0.31  0.14  0.17  0.00    1
+D2_t0  D2   639    0  0.79  0.08  0.14  0.00  0.00    0
+D2_t1  D2   678    0  0.86  0.05  0.09  0.00  0.00    0
+D2_t2  D2   932    0  0.77  0.09  0.14  0.00  0.05    0
+D2_t3  D2   853    2  0.29  0.17  0.53  0.06  0.73    2
+D2_t4  D2   926    0  0.57  0.33  0.10  0.27  0.00    1
+D2_t5  D2   605    2  0.24  0.15  0.61  0.00  0.87    2
+D2_t6  D2   634    0  0.50  0.35  0.15  0.24  0.02    1
+D3_t0  D3   684    0  0.83  0.12  0.05  0.00  0.00    0
+D3_t1  D3   661    0  0.71  0.16  0.14  0.09  0.00    0
+D3_t2  D3   905    0  0.79  0.09  0.12  0.04  0.00    0
+D3_t3  D3   829    0  0.55  0.08  0.38  0.00  0.36    2
+D3_t4  D3  1006    1  0.46  0.42  0.11  0.50  0.01    1
+D3_t5  D3   665    2  0.41  0.12  0.47  0.00  0.68    2
+D3_t6  D3   649    0  0.53  0.34  0.13  0.16  0.00    1
+D4_t0  D4   714    0  0.94  0.03  0.02  0.00  0.00    0
+D4_t1  D4   679    0  0.89  0.06  0.05  0.00  0.00    0
+D4_t2  D4   992    0  0.92  0.03  0.04  0.00  0.00    0
+D4_t3  D4   932    2  0.46  0.09  0.45  0.06  0.55    2
+D4_t4  D4  1024    0  0.56  0.36  0.08  0.25  0.06    1
+D4_t5  D4   626    2  0.42  0.11  0.47  0.00  0.64    2
+D4_t6  D4   681    0  0.61  0.34  0.06  0.15  0.00    1
+D5_t0  D5   685    0  0.84  0.08  0.08  0.00  0.08    0
+D5_t1  D5   682    0  0.88  0.08  0.04  0.00  0.00    0
+D5_t2  D5   920    0  0.80  0.07  0.13  0.00  0.06    0
+D5_t3  D5   794    2  0.38  0.08  0.53  0.00  0.68    2
+D5_t4  D5  1090    0  0.57  0.37  0.07  0.25  0.05    1
+D5_t5  D5   426    2  0.29  0.19  0.52  0.00  0.79    2
+D5_t6  D5   695    0  0.55  0.38  0.07  0.15  0.08    1
+D6_t0  D6   784    0  0.98  0.02  0.00  0.00  0.00    0
+D6_t1  D6  1021    0  0.89  0.04  0.07  0.00  0.00    0
+D6_t2  D6   914    0  0.54  0.04  0.42  0.00  0.47    2
+D6_t3  D6  1078    0  0.54  0.35  0.11  0.32  0.05    1
+D6_t4  D6   727    0  0.67  0.31  0.02  0.18  0.00    1
+trip majority counts {0: 31, 2: 8, 1: 1} | behaviour-proxy counts (aggr if >30%% aggr secs, drowsy if >10%% drowsy secs) {0: 18, 1: 12, 2: 10}
+trip-level LODO target=maj cfg A logreg: acc 0.625 mF1 0.418 bAcc 0.423 drowsyRec 0.00 aggrRec 0.62
+trip-level LODO target=maj cfg A RF    : acc 0.700 mF1 0.450 bAcc 0.456 drowsyRec 0.00 aggrRec 0.62
+trip-level LODO target=maj cfg B logreg: acc 0.700 mF1 0.462 bAcc 0.487 drowsyRec 0.00 aggrRec 0.75
+trip-level LODO target=maj cfg B RF    : acc 0.725 mF1 0.491 bAcc 0.497 drowsyRec 0.00 aggrRec 0.75
+trip-level LODO target=maj cfg C logreg: acc 0.775 mF1 0.518 bAcc 0.519 drowsyRec 0.00 aggrRec 0.75
+trip-level LODO target=maj cfg C RF    : acc 0.825 mF1 0.539 bAcc 0.571 drowsyRec 0.00 aggrRec 0.88
+trip-level LODO target=beh cfg A logreg: acc 0.500 mF1 0.519 bAcc 0.544 drowsyRec 0.50 aggrRec 0.80
+trip-level LODO target=beh cfg A RF    : acc 0.475 mF1 0.498 bAcc 0.502 drowsyRec 0.42 aggrRec 0.70
+trip-level LODO target=beh cfg B logreg: acc 0.700 mF1 0.700 bAcc 0.702 drowsyRec 0.58 aggrRec 0.80
+trip-level LODO target=beh cfg B RF    : acc 0.650 mF1 0.655 bAcc 0.670 drowsyRec 0.50 aggrRec 0.90
+trip-level LODO target=beh cfg C logreg: acc 0.775 mF1 0.773 bAcc 0.776 drowsyRec 0.75 aggrRec 0.80
+trip-level LODO target=beh cfg C RF    : acc 0.725 mF1 0.728 bAcc 0.744 drowsyRec 0.67 aggrRec 0.90

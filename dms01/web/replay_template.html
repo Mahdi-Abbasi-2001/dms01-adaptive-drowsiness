@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dataset replay · Adaptive Drowsiness Monitor</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+.eyefig { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px; align-items: center; }
+@media (max-width: 760px) { .eyefig { grid-template-columns: 1fr; } }
+#eyecard { border-width: 1px; transition: box-shadow .2s, border-color .2s; }
+#eyecard.alarm { border-color: var(--alarm); }
+#eyecard.check { border-color: var(--check); }
+#eyes { width: 100%; height: auto; display: block; }
+#plot { height: 520px; }
+.scrub { display: flex; gap: 12px; align-items: center; width: 100%; }
+.scrub input { flex: 1; }
+</style>
+</head>
+<body>
+<script src="assets/app.js"></script>
+<script>DMS.nav('replay.html');</script>
+<main class="page">
+  <div class="eyebrow">Dataset replay · drivers never seen in training</div>
+  <h1>Replaying unseen drivers, frame by frame</h1>
+  <p class="muted" style="max-width:820px">Every session below belongs to a driver held out from training (leave-one-driver-out).
+    The eyes are drawn from the recorded eye aspect ratio at 30 fps; the system sees only that number.
+    The dataset label is shown for evaluation and is never an input.</p>
+
+  <div class="card" style="margin:16px 0">
+    <div class="controls">
+      <select id="sel" aria-label="Session" style="min-width:300px"></select>
+      <button class="btn primary" id="play">Play</button>
+      <select id="speed" aria-label="Speed"><option value="1" selected>1× real time</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="60">60×</option></select>
+      <label class="chk"><input type="checkbox" id="sound"> alarm sound</label>
+      <div class="scrub"><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="clock" class="num small muted">0.0 s</span></div>
+    </div>
+  </div>
+
+  <div class="grid main">
+    <div class="grid">
+      <figure class="card" id="eyecard">
+        <div class="eyefig">
+          <svg id="eyes" viewBox="0 0 640 230" role="img" aria-label="Driver eyes rendered from the eye aspect ratio">
+            <defs><clipPath id="clipL"><path id="cpL"/></clipPath><clipPath id="clipR"><path id="cpR"/></clipPath></defs>
+            <rect x="10" y="10" width="620" height="210" rx="44" fill="var(--face)" stroke="var(--faceline)"/>
+            <path d="M80 62 Q160 28 250 58" fill="none" stroke="#5a3d2b" stroke-width="9" stroke-linecap="round"/>
+            <path d="M390 58 Q480 28 560 62" fill="none" stroke="#5a3d2b" stroke-width="9" stroke-linecap="round"/>
+            <g id="eyeL"></g><g id="eyeR"></g>
+            <g id="glasses" style="display:none" fill="none" stroke="#2c2c2a" stroke-width="5">
+              <rect x="60" y="72" width="215" height="110" rx="34"/><rect x="365" y="72" width="215" height="110" rx="34"/>
+              <path d="M275 112 Q320 92 365 112"/><path d="M60 110 L18 98"/><path d="M580 110 L622 98"/>
+            </g>
+            <text id="noface" x="320" y="214" text-anchor="middle" font-size="13" fill="#7a2b26" style="display:none">no face detected (missing EAR)</text>
+          </svg>
+          <div>
+            <div id="banner" class="banner state-0">OK</div>
+            <div class="meter" style="margin:10px 0 8px"><span id="gauge"></span></div>
+            <div class="kv">
+              <span>Drowsiness probability</span><b id="gp">–</b>
+              <span>EAR now</span><b id="gear">–</b>
+              <span>Driver's open-eye baseline</span><b id="gb">–</b>
+              <span>Eyes vs own normal</span><b id="gopen">–</b>
+              <span>Dataset label</span><b id="gy">–</b>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Figure 1.</b> The driver's eyes, drawn from the measured EAR (lid opening = EAR × eye width, exactly what
+          EAR measures), and the system's warning. The dataset contains no images.</figcaption>
+      </figure>
+
+      <figure class="card">
+        <div id="plot"></div>
+        <figcaption><b>Figure 2.</b> Top: EAR with the self-calibrated open-eye baseline (solid) and closed-eye level (dotted).
+          Middle: drowsiness probability of the adaptive system (red) and the static model (grey), over the dataset's drowsy label
+          (shaded). Then uncertainty, the warning state (green OK, amber check driver, red alarm) and the calibration confidence
+          with the adaptation status.</figcaption>
+      </figure>
+    </div>
+
+    <aside class="card" style="align-self:start">
+      <div class="eyebrow">Current outputs</div>
+      <div class="kv" id="kv" style="margin-top:8px"></div>
+      <div class="section-title">Alarm history (level 2)</div>
+      <ul class="loglist" id="hist"></ul>
+      <div class="section-title">Adaptation events</div>
+      <ul class="loglist" id="events"></ul>
+      <div class="section-title">How to read the warnings</div>
+      <p class="note"><span class="badge" style="background:var(--check)">CHECK DRIVER</span> level 1: the model's risk is
+        elevated (the official warning status).<br><span class="badge" style="background:var(--alarm)">ALARM</span> level 2:
+        risk confirmed by visibly narrowed eyes, a 1.5 s microsleep, or 5 s of sustained narrowing. Uncertainty can only
+        escalate a warning, never suppress one.</p>
+    </aside>
+  </div>
+</main>
+<footer><div class="in">Kerman Motor AI challenge · DMS-01 · NTHU-DDD eye-aspect-ratio data (4 drivers, leave-one-driver-out). Research prototype.</div></footer>
+
+<script src="assets/plotly.min.js"></script>
+<script>
+const D = /*DATA*/;
+let S = null, tSec = 0, playing = false, lastT = 0, lastDraw = 0, drawnN = -1, lastBeep = 0, prevState = 0, timer = null;
+const sel = document.getElementById('sel');
+const GROUPS = {D01: 'D01 · new driver', D02: 'D02 · starts drowsy', D03: 'D03 · drift / glasses change', D04: 'D04 · long drowsiness', D06: 'D06 · returning driver'};
+const groups = {};
+D.streams.forEach((s, i) => {
+  const code = s.title.slice(0, 3), label = GROUPS[code] || code;
+  if (!groups[label]) { groups[label] = document.createElement('optgroup'); groups[label].label = label; sel.appendChild(groups[label]); }
+  const o = document.createElement('option'); o.value = i; o.textContent = s.title.replace(/^D\d\d [a-z ()/]+ - /, ''); groups[label].appendChild(o);
+});
+
+/* eyes: lid opening is EAR x eye width */
+const EYES = {L: {cx: 168, cy: 127}, R: {cx: 472, cy: 127}}, RX = 95;
+function eyeMarkup(k) {
+  const {cx, cy} = EYES[k];
+  return `<path id="sh${k}" fill="rgba(0,0,0,0.10)"/>
+    <g clip-path="url(#clip${k})"><rect x="${cx-RX}" y="${cy-60}" width="${2*RX}" height="120" fill="#fbfaf7"/>
+      <circle cx="${cx}" cy="${cy}" r="30" fill="#6b4a2b"/><circle cx="${cx}" cy="${cy}" r="30" fill="none" stroke="#3b2717" stroke-width="3"/>
+      <circle cx="${cx}" cy="${cy}" r="13" fill="#111"/><circle cx="${cx+9}" cy="${cy-10}" r="5" fill="#fff" opacity=".85"/></g>
+    <path id="lid${k}" fill="none" stroke="#3b2717" stroke-width="4" stroke-linecap="round"/>
+    <path id="low${k}" fill="none" stroke="#8a6650" stroke-width="2" stroke-linecap="round"/>`;
+}
+document.getElementById('eyeL').innerHTML = eyeMarkup('L');
+document.getElementById('eyeR').innerHTML = eyeMarkup('R');
+const almond = (cx, cy, ry) => `M${cx-RX} ${cy} Q${cx} ${cy-2*ry} ${cx+RX} ${cy} Q${cx} ${cy+2*ry} ${cx-RX} ${cy} Z`;
+function drawEyes(ear) {
+  const missing = ear < 0, e = missing ? 0.27 : Math.max(0, Math.min(0.5, ear / 1000)), ry = Math.max(0.6, e * RX);
+  for (const k of ['L', 'R']) {
+    const {cx, cy} = EYES[k];
+    document.getElementById('cp' + k).setAttribute('d', almond(cx, cy, ry));
+    document.getElementById('lid' + k).setAttribute('d', `M${cx-RX} ${cy} Q${cx} ${cy-2*ry} ${cx+RX} ${cy}`);
+    document.getElementById('low' + k).setAttribute('d', `M${cx-RX+6} ${cy} Q${cx} ${cy+2*ry} ${cx+RX-6} ${cy}`);
+    document.getElementById('sh' + k).setAttribute('d', almond(cx, cy - 4, Math.max(ry, 6) + 6));
+  }
+  document.getElementById('eyes').style.opacity = missing ? 0.45 : 1;
+  document.getElementById('noface').style.display = missing ? '' : 'none';
+}
+
+let actx = null;
+function beep() {
+  if (!document.getElementById('sound').checked) return;
+  try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.06; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .25); } catch (e) {}
+}
+
+const slice = (a, n) => a.slice(0, n);
+function traces(n) {
+  const t = slice(S.t, n), C = c => DMS.css(c);
+  return [
+    {x: t, y: slice(S.ear, n), name: 'EAR', line: {width: 1, color: C('--faint')}, yaxis: 'y'},
+    {x: t, y: slice(S.b, n), name: 'open-eye baseline', line: {width: 2, color: C('--accent')}, yaxis: 'y'},
+    {x: t, y: slice(S.c, n), name: 'closed-eye level', line: {width: 1.5, dash: 'dot', color: C('--accent')}, yaxis: 'y'},
+    {x: t, y: slice(S.y, n), name: 'dataset label: drowsy', fill: 'tozeroy', mode: 'none', fillcolor: 'rgba(179,48,42,0.12)', yaxis: 'y2'},
+    {x: t, y: slice(S.pst, n), name: 'static model', line: {width: 1, color: C('--faint')}, yaxis: 'y2'},
+    {x: t, y: slice(S.ps, n), name: 'adaptive system', line: {width: 2, color: C('--alarm')}, yaxis: 'y2'},
+    {x: t, y: slice(S.u, n), name: 'uncertainty', line: {width: 1.5, color: C('--check')}, yaxis: 'y3'},
+    {x: t, y: t.map(() => 0), mode: 'markers', marker: {size: 7, symbol: 'square', color: slice(S.state, n).map(DMS.stateColor)}, yaxis: 'y4', showlegend: false, hoverinfo: 'skip'},
+    {x: t, y: slice(S.w, n), name: 'calibration confidence', line: {width: 2, color: C('--accent')}, yaxis: 'y5'},
+  ];
+}
+function layout() {
+  const T = S.t[S.t.length - 1], L = DMS.plotLayout(), g = L._grid; delete L._grid;
+  const ax = (d, title, r) => ({domain: d, title: {text: title, font: {size: 11}}, gridcolor: g, zeroline: false, range: r});
+  return Object.assign(L, {hovermode: 'x unified', xaxis: {range: [0, T], title: {text: 'time (s)'}, gridcolor: g, anchor: 'y5'},
+    yaxis: ax([0.76, 1], 'EAR', [0, 0.45]), yaxis2: ax([0.45, 0.72], 'P(drowsy)', [0, 1.02]),
+    yaxis3: ax([0.29, 0.41], 'uncert.', [0, 1]), yaxis4: Object.assign(ax([0.21, 0.26], '', [-1, 1]), {showticklabels: false, showgrid: false}),
+    yaxis5: ax([0, 0.17], 'cal. conf.', [0, 1.1])});
+}
+function episodes(n) {
+  const out = []; let start = -1;
+  for (let i = 0; i < n; i++) {
+    const on = S.state[i] === 3;
+    if (on && start < 0) start = i;
+    if ((!on || i === n - 1) && start >= 0) { const e = on ? i : i - 1; let pk = 0; for (let j = start; j <= e; j++) pk = Math.max(pk, S.p[j] || 0);
+      out.push(`${S.t[start].toFixed(1)}–${S.t[e].toFixed(1)} s · peak ${pk.toFixed(2)}`); start = -1; }
+  }
+  return out;
+}
+function panel(n) {
+  const i = Math.max(0, n - 1);
+  const kv = [['Time', S.t[i].toFixed(1) + ' s'], ['Drowsiness probability', (S.p[i] ?? 0).toFixed(2)],
+    ['Uncertainty', (S.u[i] ?? 0).toFixed(2)], ['Warning', DMS.STATE[S.state[i]]], ['Adaptation', DMS.STATUS[S.status[i]]],
+    ['Open-eye baseline b', (S.b[i] ?? 0).toFixed(3)], ['Closed-eye level c', (S.c[i] ?? 0).toFixed(3)],
+    ['Calibration confidence', (S.w[i] ?? 0).toFixed(2)], ['Driver profile', S.profile[i]], ['Source clip', S.src[i].replace(/Combination/g, '')]];
+  document.getElementById('kv').innerHTML = kv.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+  document.getElementById('hist').innerHTML = episodes(n).slice(-40).reverse().map(x => `<li>${x}</li>`).join('') || '<li class="muted">none yet</li>';
+  const ev = S.events.filter(e => e.t <= S.t[i]);
+  document.getElementById('events').innerHTML = ev.map(e => `<li>${e.t.toFixed(1)} s · ${e.kind}${e.profile != null ? ' · profile ' + e.profile : ''}</li>`).join('') || '<li class="muted">none (no rollback or driver change)</li>';
+  document.getElementById('glasses').style.display = /(^|_)glasses_/.test(S.src[i]) ? '' : 'none';
+}
+function frameUpdate(force) {
+  const nF = S.ear30.length, f = Math.max(0, Math.min(nF - 1, Math.floor(tSec * 30)));
+  drawEyes(S.ear30[f]);
+  const st = +S.state30[f], card = document.getElementById('eyecard');
+  card.classList.toggle('alarm', st === 3); card.classList.toggle('pulse', st === 3); card.classList.toggle('check', st === 2);
+  const bn = document.getElementById('banner'); bn.textContent = DMS.STATE[st]; bn.className = 'banner state-' + st;
+  const n = Math.min(S.t.length, Math.floor(f / S.step) + 1), i = n - 1, p = S.ps[i] ?? 0;
+  document.getElementById('gauge').style.width = (100 * p).toFixed(0) + '%';
+  document.getElementById('gp').textContent = p.toFixed(2);
+  document.getElementById('gear').textContent = S.ear30[f] < 0 ? 'missing' : (S.ear30[f] / 1000).toFixed(3);
+  document.getElementById('gb').textContent = (S.b[i] ?? 0).toFixed(3);
+  document.getElementById('gopen').textContent = S.ear30[f] < 0 || !S.b[i] ? '–' : (100 * S.ear30[f] / 1000 / S.b[i]).toFixed(0) + '%';
+  const y = S.y30[f]; document.getElementById('gy').textContent = y === '1' ? 'drowsy' : y === '0' ? 'alert' : '–';
+  document.getElementById('clock').textContent = tSec.toFixed(1) + ' / ' + (nF / 30).toFixed(0) + ' s';
+  if (playing && st === 3 && (prevState !== 3 || performance.now() - lastBeep > 1500)) { beep(); lastBeep = performance.now(); }
+  prevState = st;
+  const now = performance.now();
+  if (force || (n !== drawnN && (now - lastDraw > 150 || !playing))) {
+    Plotly.react('plot', traces(n), layout(), {displaylogo: false, responsive: true});
+    panel(n); drawnN = n; lastDraw = now;
+    document.getElementById('scrub').value = Math.round(1000 * f / nF);
+  }
+  if (f >= nF - 1 && playing) stop();
+}
+function tick() { if (!playing) return; const now = performance.now(); tSec += Math.min(0.5, (now - lastT) / 1000) * (+document.getElementById('speed').value); lastT = now; frameUpdate(); }
+function stop() { playing = false; if (timer) clearInterval(timer); timer = null; document.getElementById('play').textContent = 'Play'; }
+function load(i) { stop(); S = D.streams[i]; tSec = 0; drawnN = -1; prevState = 0; frameUpdate(true); }
+document.getElementById('play').onclick = () => {
+  if (playing) return stop();
+  if (tSec >= S.ear30.length / 30 - 0.1) tSec = 0;
+  playing = true; document.getElementById('play').textContent = 'Pause'; lastT = performance.now(); timer = setInterval(tick, 33);
+};
+document.getElementById('scrub').oninput = e => { tSec = (S.ear30.length / 30) * e.target.value / 1000; drawnN = -1; frameUpdate(true); };
+sel.onchange = e => load(+e.target.value);
+window.addEventListener('dms-theme', () => frameUpdate(true));
+window.DEMO = {seek: s => { tSec = s; frameUpdate(true); }, play: () => document.getElementById('play').click(), load: i => { sel.value = i; load(i); }, get t() { return tSec; }};
+load(0);
+</script>
+</body>
+</html>

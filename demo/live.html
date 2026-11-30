@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live test · Adaptive Drowsiness Monitor</title>
+<link rel="stylesheet" href="assets/app.css">
+<style>
+#stage { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #0e0e0d; border-radius: 8px; overflow: hidden; }
+#stage.alarm { box-shadow: 0 0 0 3px var(--alarm); }
+#stage.check { box-shadow: 0 0 0 3px var(--check); }
+#stage .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #9a968c; font-size: 14px; text-align: center; padding: 20px; }
+video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
+#plot { height: 300px; }
+#histo { height: 240px; }
+.learnfig { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .learnfig { grid-template-columns: 1fr; } }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.tile { border: 1px solid var(--rule); border-radius: 8px; padding: 10px; text-align: center; }
+.tile .st { font: 700 13px/1.2 var(--sans); color: #fff; border-radius: 6px; padding: 6px 4px; margin: 6px 0; }
+.boxnote { border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+.boxnote.learn { border: 1px dashed var(--accent); background: var(--accent-soft); }
+.boxnote.bad { background: color-mix(in srgb, var(--alarm) 14%, var(--card)); border: 1px solid var(--alarm); }
+ol.steps { padding-left: 18px; margin: 6px 0; font-size: 13px; color: var(--muted); } ol.steps li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<script src="assets/app.js"></script>
+<script>DMS.nav('live.html');</script>
+<main class="page">
+  <div class="eyebrow">Live test · your webcam</div>
+  <h1>Watch it learn your eyes</h1>
+  <p class="muted" style="max-width:820px">Face landmarks run in this browser and only the eye-openness numbers (EAR) are sent to the
+    server, which runs the trained system. No video leaves this page. This is a research demonstration: the model was trained on
+    four acted drivers, so expect some false warnings.</p>
+
+  <div class="card" style="margin:16px 0">
+    <div class="controls">
+      <button class="btn primary" id="start">Start camera</button>
+      <button class="btn" id="reset">Reset session</button>
+      <label class="chk"><input type="checkbox" id="sound"> alarm sound</label>
+      <label class="chk"><input type="checkbox" id="marks"> show eye landmarks</label>
+      <span id="msg" class="small muted"></span>
+    </div>
+  </div>
+
+  <div class="grid main">
+    <div class="grid">
+      <figure class="card">
+        <div id="stage"><div class="placeholder" id="ph"><span>Camera off. Press <b>Start camera</b> and allow access.</span></div>
+          <video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+        <figcaption><b>Figure 1.</b> Your camera, mirrored. The border turns amber for CHECK DRIVER and red for an ALARM.</figcaption>
+      </figure>
+      <figure class="card">
+        <div id="plot"></div>
+        <figcaption><b>Figure 2.</b> The last 60 s: your EAR with your learned open-eye baseline; the drowsiness probability with
+          self-calibration (red) and with adaptation switched off (dotted); the warning state.</figcaption>
+      </figure>
+      <figure class="card">
+        <div class="learnfig">
+          <div id="histo"></div>
+          <div>
+            <div class="eyebrow">Calibration confidence</div>
+            <div class="meter blue" style="margin:8px 0"><span id="wbar"></span></div>
+            <div id="wtxt" class="small muted"></div>
+            <p id="persona" style="font-size:14px;margin-top:10px"></p>
+            <div class="cmp">
+              <div class="tile"><div class="small muted">with self-calibration</div><div class="st state-1" id="t_on">–</div><div id="p_on" class="small muted num"></div></div>
+              <div class="tile"><div class="small muted">adaptation switched off</div><div class="st state-1" id="t_off">–</div><div id="p_off" class="small muted num"></div></div>
+            </div>
+            <div class="small muted">Adaptation events</div>
+            <ul class="loglist" id="evts"></ul>
+          </div>
+        </div>
+        <figcaption><b>Figure 3.</b> What the system learned about your eyes: the distribution of your EAR with your open-eye baseline
+          (solid), your closed-eye level (dotted) and the training drivers' average (grey band). The models are frozen; only this
+          profile adapts, with no labels.</figcaption>
+      </figure>
+    </div>
+
+    <aside class="card" style="align-self:start;position:sticky;top:70px">
+      <div id="lowfps" class="boxnote bad" style="display:none"><b>Low frame rate (<span id="fpsv"></span> fps).</b> Blinks last
+        0.1–0.2 s and cannot be measured below 15 fps, so the results are <b>not valid</b>. Close heavy programs, then reset.</div>
+      <div id="learning" class="boxnote learn" style="display:none"><b id="learnTxt">Learning your eyes</b>
+        <div class="meter blue" style="margin:6px 0"><span id="learnBar"></span></div>
+        <span class="small muted">Still protecting you: a microsleep or sustained narrowing raises the full alarm. Other warnings are
+          less certain until learning completes.</span></div>
+      <div id="banner" class="banner state-1">CAMERA OFF</div>
+      <div id="bannerSub" class="small muted" style="text-align:center;margin-top:4px;min-height:18px"></div>
+      <div class="meter" style="margin:6px 0 12px"><span id="gauge"></span></div>
+      <div class="kv" id="kv"></div>
+      <div class="section-title">How to test</div>
+      <ol class="steps">
+        <li>Sit normally and blink naturally for 1.5–2 minutes until the learning bar completes.</li>
+        <li>Blink normally: it should stay OK.</li>
+        <li>Let your eyes droop half-closed: CHECK DRIVER, then ALARM.</li>
+        <li>Keep them narrowed (below ~65% of normal) for 5 s: sustained-narrowing alarm.</li>
+        <li>Close your eyes for 2 s: microsleep alarm.</li>
+      </ol>
+      <p class="note">Tip: place the camera at eye level. Looking down at a laptop screen narrows the eyes in the image the same way
+        drowsiness does.</p>
+    </aside>
+  </div>
+</main>
+<footer><div class="in">EAR is computed with MediaPipe face landmarks using the same eye points and formula as the reference dataset.
+  Research prototype; not for use in vehicles.</div></footer>
+
+<script src="assets/plotly.min.js"></script>
+<script type="module">
+import { FaceLandmarker, FilesetResolver } from './assets/mediapipe/vision_bundle.mjs';
+
+const LEFT = [33, 160, 158, 133, 153, 144], RIGHT = [263, 387, 385, 362, 380, 373];
+const LEARN_W = 0.8, LEARN_HIST = 60, LEARN_BLINKS = 15, MIN_FPS = 15;
+const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d');
+let landmarker = null, buffer = [], last = {}, frames = 0, fpsT = performance.now(), fps = 0, earNow = null, lastBeep = 0, running = false, sender = null;
+
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function ear(pts, idx) {   // identical to the dataset: (|p2-p6| + |p3-p5|) / (2 |p1-p4|) on integer pixels
+  const p = idx.map(i => pts[i]), C = dist(p[0], p[3]);
+  return C ? (dist(p[1], p[5]) + dist(p[2], p[4])) / (2 * C) : 0;
+}
+const api = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({sid: SID}, body || {}))});
+
+async function start() {
+  $('start').disabled = true; $('msg').textContent = 'loading the face landmark model…';
+  const files = await FilesetResolver.forVisionTasks('assets/mediapipe/wasm');
+  landmarker = await FaceLandmarker.createFromOptions(files, {
+    baseOptions: {modelAssetPath: 'assets/mediapipe/face_landmarker.task'}, runningMode: 'VIDEO', numFaces: 1});
+  const stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}, audio: false});
+  video.srcObject = stream; await video.play();
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight; $('ph').style.display = 'none';
+  $('msg').textContent = `camera ${video.videoWidth}×${video.videoHeight} · session ${SID.slice(0, 8)}`;
+  running = true; await api('/api/reset');
+  requestAnimationFrame(loop); sender = setInterval(send, 250);
+}
+
+function loop() {
+  if (!running) return;
+  const now = performance.now(), res = landmarker.detectForVideo(video, now), w = video.videoWidth, h = video.videoHeight;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (res.faceLandmarks && res.faceLandmarks.length) {
+    const pts = res.faceLandmarks[0].map(l => [Math.trunc(l.x * w), Math.trunc(l.y * h)]);
+    earNow = (ear(pts, LEFT) + ear(pts, RIGHT)) / 2;
+    if ($('marks').checked) { ctx.fillStyle = 'rgba(111, 227, 176, 0.55)';
+      for (const i of [...LEFT, ...RIGHT]) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 1.6, 0, 2 * Math.PI); ctx.fill(); } }
+  } else earNow = null;
+  buffer.push({t: now / 1000, ear: earNow});
+  frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
+  requestAnimationFrame(loop);
+}
+
+async function send() {
+  const batch = buffer; buffer = [];
+  try {
+    const r = await api('/api/ear', {samples: batch});
+    if (r.status === 503) { $('msg').textContent = 'server busy: too many live sessions, try again shortly'; return; }
+    last = await r.json(); render();
+  } catch (e) { $('msg').textContent = 'server not reachable'; }
+}
+
+function beep() {
+  if (!$('sound').checked) return;
+  try { const a = window._ac || (window._ac = new AudioContext()), o = a.createOscillator(), g = a.createGain();
+    o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.06; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .25); } catch (e) {}
+}
+
+function render() {
+  const s = last, b = $('banner'), low = running && fps > 0 && fps < MIN_FPS;
+  $('lowfps').style.display = low ? '' : 'none'; $('fpsv').textContent = fps.toFixed(0);
+  if (!s.ready) { b.textContent = running ? 'STARTING…' : 'CAMERA OFF'; b.className = 'banner state-1'; }
+  else {
+    b.textContent = DMS.STATE[s.state]; b.className = 'banner state-' + s.state + (s.state === 3 ? ' pulse' : '');
+    $('gauge').style.width = (100 * s.p).toFixed(0) + '%';
+    const parts = [s.cal_w / LEARN_W, (s.history_s || 0) / LEARN_HIST, (s.blinks_seen || 0) / LEARN_BLINKS];
+    const prog = Math.min(1, ...parts), learning = prog < 1;
+    const waiting = ['your eye profile', 'a full minute of history', `blinks (${s.blinks_seen || 0}/${LEARN_BLINKS})`][parts.indexOf(Math.min(...parts))];
+    $('learning').style.display = learning ? '' : 'none';
+    $('learnTxt').textContent = `Learning your eyes · ${(100 * prog).toFixed(0)}% · waiting for ${waiting}`;
+    $('learnBar').style.width = (100 * prog).toFixed(0) + '%';
+    $('bannerSub').textContent = learning && s.state === 2 ? 'still calibrating: lower confidence' :
+      (learning && s.state === 3 ? 'eyes clearly closing: alarm active during calibration' : '');
+    if (s.state === 3 && performance.now() - lastBeep > 1500) { beep(); lastBeep = performance.now(); }
+  }
+  const stage = $('stage'); stage.classList.toggle('alarm', s.state === 3); stage.classList.toggle('check', s.state === 2);
+  const kv = [['EAR now', earNow == null ? 'no face' : earNow.toFixed(3)], ['Camera FPS', fps.toFixed(0)],
+    ['Drowsiness probability', s.p ?? '–'], ['Uncertainty', s.uncertainty ?? '–'],
+    ['Open-eye baseline b', s.cal_b ?? '–'], ['Closed-eye level c', s.cal_c ?? '–'],
+    ['Calibration confidence', s.cal_w ?? '–'], ['Adaptation', DMS.STATUS[s.cal_status] ?? '–'],
+    ['Eyes vs your normal', s.eye_open_2s == null ? '–' : (100 * s.eye_open_2s).toFixed(0) + '%'],
+    ['Microsleep (closed 1.5 s)', s.microsleep ? 'YES' : 'no'], ['Sustained narrowing (5 s)', s.sustained_narrow ? 'YES' : 'no'],
+    ['Blinks seen', s.blinks_seen ?? '–'], ['Data quality', s.quality ?? '–'],
+    ['Session length', s.session_s != null ? s.session_s + ' s' : '–'], ['Server time per update', s.infer_ms != null ? s.infer_ms + ' ms' : '–']];
+  $('kv').innerHTML = kv.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+  if (s.learned) renderLearned(s);
+  if (s.hist) renderHistory(s);
+}
+
+function renderHistory(s) {
+  const L = DMS.plotLayout(), g = L._grid; delete L._grid; const C = DMS.css;
+  Plotly.react('plot', [
+    {x: s.hist.t, y: s.hist.ear, name: 'EAR', line: {width: 1, color: C('--faint')}, yaxis: 'y'},
+    {x: s.hist.t, y: s.hist.b, name: 'your baseline', line: {width: 2, color: C('--accent')}, yaxis: 'y'},
+    {x: s.hist.t, y: s.hist.p, name: 'with self-calibration', line: {width: 2, color: C('--alarm')}, yaxis: 'y2'},
+    {x: s.hist.t, y: s.hist.p_off, name: 'adaptation off', line: {width: 1.5, dash: 'dot', color: C('--faint')}, yaxis: 'y2'},
+    {x: s.hist.t, y: s.hist.t.map(() => 0), mode: 'markers', marker: {size: 6, symbol: 'square', color: s.hist.state.map(DMS.stateColor)}, yaxis: 'y3', showlegend: false, hoverinfo: 'skip'}],
+    Object.assign(L, {margin: {l: 50, r: 10, t: 8, b: 30}, legend: {orientation: 'h', y: -0.2},
+      xaxis: {title: {text: 'seconds ago'}, gridcolor: g, anchor: 'y3'},
+      yaxis: {domain: [0.6, 1], range: [0, 0.45], title: {text: 'EAR'}, gridcolor: g},
+      yaxis2: {domain: [0.17, 0.54], range: [0, 1], title: {text: 'P(drowsy)'}, gridcolor: g},
+      yaxis3: {domain: [0, 0.08], range: [-1, 1], showticklabels: false, showgrid: false}}), {displaylogo: false, responsive: true});
+}
+
+function renderLearned(s) {
+  const Lr = s.learned, L = DMS.plotLayout(), g = L._grid; delete L._grid; const C = DMS.css, ymax = Math.max(1, ...Lr.hist_y);
+  const vline = (x, color, dash, name) => ({x: [x, x], y: [0, ymax], mode: 'lines', name, line: {color, width: 2, dash}});
+  Plotly.react('histo', [
+    {x: Lr.hist_x, y: Lr.hist_y, type: 'bar', name: 'your EAR', marker: {color: C('--accent'), opacity: 0.3}},
+    {x: [Lr.prior_b - Lr.prior_sd, Lr.prior_b + Lr.prior_sd, Lr.prior_b + Lr.prior_sd, Lr.prior_b - Lr.prior_sd], y: [0, 0, ymax, ymax],
+     fill: 'toself', mode: 'none', fillcolor: 'rgba(150,150,150,0.15)', name: 'training drivers'},
+    vline(s.cal_b, C('--accent'), 'solid', 'your open level'), vline(s.cal_c, C('--accent'), 'dot', 'your closed level')],
+    Object.assign(L, {margin: {l: 40, r: 8, t: 8, b: 34}, bargap: 0.05, legend: {orientation: 'h', y: -0.28, font: {size: 10}},
+      xaxis: {title: {text: 'eye aspect ratio'}, range: [0, 0.45], gridcolor: g}, yaxis: {gridcolor: g, title: {text: 'frames'}}}),
+    {displaylogo: false, responsive: true});
+  $('wbar').style.width = (100 * s.cal_w).toFixed(0) + '%';
+  $('wtxt').textContent = `${s.cal_w.toFixed(2)} · learned from ${Lr.minutes.toFixed(1)} min of your eyes and ${s.blinks_seen} blinks`;
+  const rel = s.cal_b / Lr.prior_b - 1;
+  $('persona').innerHTML = s.cal_w < 0.3 ? 'Still learning your eyes…' :
+    `Your eyes open to <b class="num">${s.cal_b.toFixed(3)}</b>, ${Math.abs(100 * rel).toFixed(0)}% ${rel < 0 ? 'narrower' : 'wider'} than the training
+     drivers' average (<span class="num">${Lr.prior_b.toFixed(3)}</span>). Right now they are at <b class="num">${s.eye_open_2s == null ? '–' : (100 * s.eye_open_2s).toFixed(0) + '%'}</b> of your normal.`;
+  for (const [id, st, p] of [['t_on', s.state, s.p], ['t_off', s.state_off, s.p_off]]) {
+    $(id).textContent = DMS.STATE[st]; $(id).className = 'st state-' + st;
+    $(id.replace('t_', 'p_')).textContent = 'P(drowsy) ' + p.toFixed(2);
+  }
+  $('evts').innerHTML = (s.events || []).map(e => `<li>${e.t} s · ${e.kind}</li>`).join('') || '<li class="muted">none (no rollback or driver change)</li>';
+}
+
+$('start').onclick = () => start().catch(e => { $('msg').textContent = 'error: ' + e.message; $('start').disabled = false; });
+$('reset').onclick = async () => { await api('/api/reset'); last = {}; render(); };
+window.addEventListener('dms-theme', () => render());
+render();
+</script>
+</body>
+</html>

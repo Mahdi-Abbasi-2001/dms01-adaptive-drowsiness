@@ -1,0 +1,14 @@
+# data and competition materials (licensing / confidentiality)
+data/
+competition-booklet.pdf
+# large or regenerable artefacts
+models/
+submission/
+results/*
+!results/full/
+results/full/*.pkl
+*.pkl
+# local tooling
+.claude/
+__pycache__/
+*.pyc

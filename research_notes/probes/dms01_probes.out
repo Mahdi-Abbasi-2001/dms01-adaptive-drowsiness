@@ -1,0 +1,44 @@
+== P1/P2 LODO (4 folds) ==
+B0 -EAR instantaneous        pooledAUC 0.588 | perDrvAUC 0.571 0.556 0.595 0.740 worst 0.556 mean 0.616 | rec@5%FAR mean 0.065 worst 0.016 | mF1(train-thr) mean 0.558 worst 0.502
+B1 PERCLOS30s thr.21         pooledAUC 0.494 | perDrvAUC 0.402 0.547 0.481 0.608 worst 0.402 mean 0.509 | rec@5%FAR mean 0.028 worst 0.000 | mF1(train-thr) mean 0.510 worst 0.480
+B2 PERCLOS60s thr.21         pooledAUC 0.495 | perDrvAUC 0.340 0.567 0.488 0.520 worst 0.340 mean 0.479 | rec@5%FAR mean 0.024 worst 0.000 | mF1(train-thr) mean 0.438 worst 0.219
+B3 PERCLOS30s self-cal       pooledAUC 0.499 | perDrvAUC 0.567 0.500 0.455 0.464 worst 0.455 mean 0.497 | rec@5%FAR mean 0.027 worst 0.000 | mF1(train-thr) mean 0.531 worst 0.488
+B4 -mean EAR 30s             pooledAUC 0.626 | perDrvAUC 0.583 0.603 0.686 0.831 worst 0.583 mean 0.676 | rec@5%FAR mean 0.023 worst 0.000 | mF1(train-thr) mean 0.445 worst 0.372
+M raw (no norm)              pooledAUC 0.701 | perDrvAUC 0.763 0.607 0.752 0.782 worst 0.607 mean 0.726 | rec@5%FAR mean 0.097 worst 0.000 | mF1 mean 0.668 worst 0.589 | ssAUC 0.741
+M causal self-cal            pooledAUC 0.754 | perDrvAUC 0.747 0.681 0.851 0.842 worst 0.681 mean 0.780 | rec@5%FAR mean 0.369 worst 0.294 | mF1 mean 0.699 worst 0.611 | ssAUC 0.832
+M raw+self-cal               pooledAUC 0.791 | perDrvAUC 0.779 0.698 0.893 0.868 worst 0.698 mean 0.809 | rec@5%FAR mean 0.306 worst 0.070 | mF1 mean 0.724 worst 0.642 | ssAUC 0.883
+M oracle drv-z               pooledAUC 0.753 | perDrvAUC 0.824 0.775 0.769 0.572 worst 0.572 mean 0.735 | rec@5%FAR mean 0.162 worst 0.003 | mF1 mean 0.665 worst 0.473 | ssAUC 0.853
+M raw+oracle-z               pooledAUC 0.734 | perDrvAUC 0.838 0.640 0.822 0.648 worst 0.640 mean 0.737 | rec@5%FAR mean 0.226 worst 0.000 | mF1 mean 0.613 worst 0.462 | ssAUC 0.855
+X frame-position only (LEAK) pooledAUC 0.634 | perDrvAUC 0.672 0.660 0.657 0.544 worst 0.544 mean 0.633 | rec@5%FAR mean 0.069 worst 0.039 | mF1 mean 0.587 worst 0.464 | ssAUC 0.549
+X raw+cal+position (LEAK)    pooledAUC 0.806 | perDrvAUC 0.833 0.694 0.878 0.871 worst 0.694 mean 0.819 | rec@5%FAR mean 0.303 worst 0.038 | mF1 mean 0.738 worst 0.651 | ssAUC 0.879
+
+== P3 personalised upper bounds (leave-one-sequence-out) ==
+LOSO within-driver only      pooledAUC 0.527 | perDrvAUC 0.748 0.433 0.432 0.436 worst 0.432 mean 0.512 | rec@5%FAR mean 0.044 worst 0.000 | mF1 mean 0.505 worst 0.382 | ssAUC 0.413
+LOSO all drivers + own other seqs pooledAUC 0.749 | perDrvAUC 0.890 0.567 0.726 0.830 worst 0.567 mean 0.753 | rec@5%FAR mean 0.156 worst 0.001 | mF1 mean 0.716 worst 0.555 | ssAUC 0.782
+LOSO within-drv oracle-z     pooledAUC 0.570 | perDrvAUC 0.709 0.490 0.513 0.531 worst 0.490 mean 0.561 | rec@5%FAR mean 0.051 worst 0.000 | mF1 mean 0.532 worst 0.452 | ssAUC 0.518
+
+== P4 per-scenario AUROC (pooled over drivers; frames of that scenario + all nonsleepy as negatives) ==
+M raw+self-cal             sleepyComb: vsNonsleepy 0.857 withinScen 0.892 | slowBlinkW: vsNonsleepy 0.757 withinScen 0.775 | yawning: vsNonsleepy 0.708 withinScen 0.656
+   within-sequence AUROC (mixed seqs): median 0.875 min 0.297 max 0.998
+    001_glasses_sleepyC:1.00, 001_glasses_nod:0.90, 001_glasses_yawning:0.42, 001_noglasses_sleepyC:0.92, 001_noglasses_nod:0.62, 001_noglasses_yawning:0.92, 002_glasses_sleepyC:0.85, 002_glasses_nod:0.93, 002_glasses_yawning:0.94, 002_noglasses_sleepyC:0.88, 002_noglasses_nod:0.30, 002_noglasses_yawning:0.63, 005_glasses_nonsleepyC:0.56, 005_glasses_sleepyC:1.00, 005_glasses_nod:1.00, 005_glasses_yawning:0.75, 005_noglasses_sleepyC:0.99, 005_noglasses_nod:0.98, 005_noglasses_yawning:0.67, 006_glasses_sleepyC:0.69, 006_glasses_nod:0.65
+M oracle drv-z             sleepyComb: vsNonsleepy 0.782 withinScen 0.803 | slowBlinkW: vsNonsleepy 0.730 withinScen 0.666 | yawning: vsNonsleepy 0.763 withinScen 0.694
+   within-sequence AUROC (mixed seqs): median 0.915 min 0.164 max 0.997
+    001_glasses_sleepyC:0.95, 001_glasses_nod:0.93, 001_glasses_yawning:0.54, 001_noglasses_sleepyC:0.93, 001_noglasses_nod:0.83, 001_noglasses_yawning:1.00, 002_glasses_sleepyC:0.99, 002_glasses_nod:0.55, 002_glasses_yawning:0.69, 002_noglasses_sleepyC:0.91, 002_noglasses_nod:0.16, 002_noglasses_yawning:0.82, 005_glasses_nonsleepyC:0.83, 005_glasses_sleepyC:0.99, 005_glasses_nod:0.97, 005_glasses_yawning:0.92, 005_noglasses_sleepyC:0.99, 005_noglasses_nod:0.99, 005_noglasses_yawning:0.83, 006_glasses_sleepyC:0.35, 006_glasses_nod:0.76
+LOSO within-driver only    sleepyComb: vsNonsleepy 0.402 withinScen 0.884 | slowBlinkW: vsNonsleepy 0.541 withinScen 0.831 | yawning: vsNonsleepy 0.529 withinScen 0.636
+   within-sequence AUROC (mixed seqs): median 0.866 min 0.197 max 0.996
+    001_glasses_sleepyC:0.94, 001_glasses_nod:0.87, 001_glasses_yawning:0.64, 001_noglasses_sleepyC:0.99, 001_noglasses_nod:0.76, 001_noglasses_yawning:0.99, 002_glasses_sleepyC:0.99, 002_glasses_nod:0.99, 002_glasses_yawning:0.71, 002_noglasses_sleepyC:0.66, 002_noglasses_nod:0.78, 002_noglasses_yawning:0.54, 005_glasses_nonsleepyC:0.20, 005_glasses_sleepyC:0.99, 005_glasses_nod:0.92, 005_glasses_yawning:0.94, 005_noglasses_sleepyC:0.69, 005_noglasses_nod:1.00, 005_noglasses_yawning:0.50, 006_glasses_sleepyC:0.68, 006_glasses_nod:0.90
+
+== P5 label structure ==
+AUROC of sequence-mean label (scenario/sequence identity oracle): 0.909
+AUROC of scenario prior P(y|scenario): 0.879
+AUROC of scenario prior + position (pos>=300 within drowsy scenarios): 0.952
+frac positives among frames with pos<300 in drowsy scen: 0.101, pos>=300: 0.893
+           mean                 std           count       
+label         0         1         0         1     0      1
+drv                                                       
+001    0.292054  0.275266  0.058164  0.027344  9336   9578
+002    0.245103  0.233449  0.053007  0.053689  7829  10595
+005    0.279112  0.266780  0.053617  0.026992  8843  13087
+006    0.269766  0.248487  0.041135  0.022013  3898   2763
+per-sequence mean EAR AUROC (seq-level, drowsy-share>0.5 as label):
+  seq-level AUROC(-meanEAR) = 0.586 over 27 seqs
