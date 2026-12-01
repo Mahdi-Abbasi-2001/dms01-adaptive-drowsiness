@@ -127,13 +127,13 @@ async function start() {
   $('start').disabled = true; $('msg').textContent = 'loading the face landmark model…';
   const files = await FilesetResolver.forVisionTasks('assets/mediapipe/wasm');
   landmarker = await FaceLandmarker.createFromOptions(files, {
-    baseOptions: {modelAssetPath: 'assets/mediapipe/face_landmarker.task'}, runningMode: 'VIDEO', numFaces: 1});
+    baseOptions: {modelAssetPath: 'assets/mediapipe/face_landmarker.task', delegate: 'GPU'}, runningMode: 'VIDEO', numFaces: 1});
   const stream = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}, audio: false});
   video.srcObject = stream; await video.play();
   canvas.width = video.videoWidth; canvas.height = video.videoHeight; $('ph').style.display = 'none';
   $('msg').textContent = `camera ${video.videoWidth}×${video.videoHeight} · session ${SID.slice(0, 8)}`;
   running = true; await api('/api/reset');
-  requestAnimationFrame(loop); sender = setInterval(send, 250);
+  requestAnimationFrame(loop); sender = setInterval(send, 500);
 }
 
 function loop() {
@@ -179,8 +179,8 @@ function render() {
     $('learning').style.display = learning ? '' : 'none';
     $('learnTxt').textContent = `Learning your eyes · ${(100 * prog).toFixed(0)}% · waiting for ${waiting}`;
     $('learnBar').style.width = (100 * prog).toFixed(0) + '%';
-    $('bannerSub').textContent = learning && s.state === 2 ? 'still calibrating: lower confidence' :
-      (learning && s.state === 3 ? 'eyes clearly closing: alarm active during calibration' : '');
+    $('bannerSub').textContent = s.state === 3 ? (s.alarm_reason || '') + (learning ? ' · still calibrating' : '') :
+      (learning && s.state === 2 ? 'still calibrating: lower confidence' : '');
     if (s.state === 3 && performance.now() - lastBeep > 1500) { beep(); lastBeep = performance.now(); }
   }
   const stage = $('stage'); stage.classList.toggle('alarm', s.state === 3); stage.classList.toggle('check', s.state === 2);
@@ -193,9 +193,11 @@ function render() {
     ['Blinks seen', s.blinks_seen ?? '–'], ['Data quality', s.quality ?? '–'],
     ['Session length', s.session_s != null ? s.session_s + ' s' : '–'], ['Server time per update', s.infer_ms != null ? s.infer_ms + ' ms' : '–']];
   $('kv').innerHTML = kv.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
-  if (s.learned) renderLearned(s);
-  if (s.hist) renderHistory(s);
+  const now = performance.now(), visible = document.visibilityState === 'visible';
+  if (s.learned && visible && now - lastHisto > 3000) { renderLearned(s); lastHisto = now; }
+  if (s.hist && visible && now - lastChart > 1000) { renderHistory(s); lastChart = now; }
 }
+let lastChart = 0, lastHisto = 0;
 
 function renderHistory(s) {
   const L = DMS.plotLayout(), g = L._grid; delete L._grid; const C = DMS.css;
@@ -238,7 +240,7 @@ function renderLearned(s) {
 
 $('start').onclick = () => start().catch(e => { $('msg').textContent = 'error: ' + e.message; $('start').disabled = false; });
 $('reset').onclick = async () => { await api('/api/reset'); last = {}; render(); };
-window.addEventListener('dms-theme', () => render());
+window.addEventListener('dms-theme', () => { lastChart = lastHisto = 0; render(); });
 render();
 </script>
 </body>

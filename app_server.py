@@ -56,7 +56,7 @@ def worker():
                 s.infer()
             except Exception as e:  # one bad session must not stop the others
                 print('inference error:', repr(e))
-        time.sleep(max(0.05, 0.5 - (time.time() - t)))
+        time.sleep(max(0.05, 1.0 - (time.time() - t)))   # score once per second
 
 
 class Handler(SimpleHTTPRequestHandler):

@@ -164,7 +164,7 @@ BL(['Models are LightGBM ensembles, bootstrapped over whole clips (k models). Th
     'elevated risk.',
     'Level 2, DROWSINESS ALARM (audible): a level-1 risk confirmed by visible eye evidence in the last 2–3 s, or a '
     'microsleep. The evidence rules are domain rules relative to the driver\'s own calibrated open-eye level, in the '
-    'spirit of PERCLOS, and were not tuned on test data: the 2 s median opening is at most 85% of the open level, or at '
+    'spirit of PERCLOS, and were not tuned on test data: the 2 s median opening is at most 80% of the open level (relaxed gaze sits at about 85–92%), or at '
     'least 10% of the last 3 s is closed (below 70%). Two eye-only paths raise the alarm on their own: a microsleep '
     '(continuous closure below 55% for 1.5 s) and sustained narrowing (2 s median opening at or below 65% for 5 s, a '
     'PERCLOS-style rule). The sustained-narrowing path was added after a live webcam test: a user holding half-closed eyes '
@@ -317,6 +317,10 @@ BL(['Only 4 drivers. Per-driver AUROC varies by about ±0.1 and seed variance is
     'bottoms (fixing a calibration failure seen live for people who blink rarely) raised AUROC on new drivers from 0.831 to '
     '0.840 and the worst driver from 0.759 to 0.786, but the automatically selected warning thresholds became more '
     'alarm-prone (level-1 false-alarm rate 0.59 to 0.64). We kept the version that behaves better on real faces.',
+    'The eye-evidence threshold for the siren was loosened from 85% to 80% of the open level after live webcam tests: relaxed '
+    'gaze sits at about 85–92%, so 85% produced sirens for normal faces. On the benchmark this cut level-2 false alarms from '
+    '0.19 to 0.13 but also level-2 recall from 0.46 to 0.26, because the acted drowsy eyes in NTHU-DDD sit at about 82–85%. '
+    'Level-1 warnings (the official status) are unaffected, and sustained narrowing and microsleep still raise the siren.',
     'Driver 002 without glasses has unusually low and noisy EAR (median 0.21, probably poor landmark detection). For this '
     'driver the model\'s risk often stays low while the eyes look mostly closed, so level-2 alarms come mainly from the '
     'microsleep rule. Level-1 warnings also remain frequent on some alert clips (acted, clip-level labels).',

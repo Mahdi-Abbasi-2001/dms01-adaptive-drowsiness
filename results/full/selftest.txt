@@ -1,7 +1,7 @@
 training a small system (k=1) on drivers != 006 ...
 [ok] causality: outputs before t are independent of frames after t (streaming == batch)
-[ok] never-suppress: 2906 alarm frames unchanged under maximal uncertainty
+[ok] never-suppress: 1454 alarm frames unchanged under maximal uncertainty
 [ok] calibrator bounds; adaptation-off == population prior (b=0.301)
 [ok] no forbidden inputs (static 118 features, adaptive 242 features)
-[ok] CPU inference 124 us/frame (budget at 30 fps: 33333 us)
+[ok] CPU inference 149 us/frame (budget at 30 fps: 33333 us)
 all self-tests passed

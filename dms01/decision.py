@@ -39,7 +39,7 @@ class DecisionParams:
     warm_k: float = 0.0             # extra alarm threshold while calibration confidence w is low
     # eye-evidence gate (domain rules relative to the driver's own calibrated open-eye level; not tuned)
     eye_gate: bool = True
-    ev_open: float = 0.85           # 2 s median opening <= 85% of the driver's open level
+    ev_open: float = 0.80           # 2 s median opening <= 80% of the driver's open level (relaxed gaze sits at ~85-92%)
     ev_closed_rel: float = 0.70     # a frame counts as 'closed' below 70% of the open level
     ev_closed_frac: float = 0.10    # >= 10% closed frames in the last 3 s
     ev_hold: int = 60               # evidence persists 2 s (blinks do not flicker the alarm)

@@ -125,6 +125,18 @@ class LiveSession:
         self.state = self._pack(h.g_t.to_numpy(), out, out_off, ms, k)
         return self.state
 
+    def _reason(self, last):
+        """Why the current frame is an ALARM (for the live display)."""
+        if int(last.state) != 3:
+            return ''
+        if int(last.get('sustained_narrow', 0)):
+            return 'eyes narrowed for 5 s'
+        if int(last.get('microsleep', 0)):
+            return 'eyes closed for 1.5 s (microsleep)'
+        if float(last.p_static) >= self.sys.decision.tau_safe:
+            return 'high risk from the frozen safety model'
+        return 'elevated risk with visibly narrowed eyes'
+
     def _pack(self, gt, out, out_off, ms, k):
         S, H = self.sys, self.cal.H
         last, lo = out.iloc[-1], out_off.iloc[-1]
@@ -142,6 +154,7 @@ class LiveSession:
             eye_open_2s=None if pd.isna(last.get('eye_open_2s')) else round(float(last.eye_open_2s), 3),
             microsleep=int(last.get('microsleep', 0)) and not int(last.get('sustained_narrow', 0)),
             sustained_narrow=int(last.get('sustained_narrow', 0)), infer_ms=round(ms, 1), frames_scored=int(k),
+            alarm_reason=self._reason(last),
             history_s=round(min(len(self.g_t), 1800) / FPS, 1), blinks_seen=int(H.nb),
             learned=dict(n_frames=int(H.n), minutes=round(H.n / FPS / 60, 2),
                          prior_b=round(S.prior.mu_b, 4), prior_sd=round(S.prior.sd_b, 4), prior_c=round(S.prior.mu_c, 4),
