@@ -1,0 +1,12 @@
+# upload only what the web app image needs (models/ IS uploaded)
+data/
+results/
+research_notes/
+reports/
+report/
+submission/
+competition-booklet.pdf
+.claude/
+.git/
+**/__pycache__/
+dev_*.py
