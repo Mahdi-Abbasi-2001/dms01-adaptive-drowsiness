@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n-title="nav_live">Live test</title>
-<link rel="stylesheet" href="assets/app.css?v=20261202b">
+<link rel="stylesheet" href="assets/app.css?v=20261202c">
 <style>
 .livegrid { display: grid; gap: 14px; grid-template-columns: 1fr;
   grid-template-areas: "cam" "status" "charts" "learn" "extra"; }
@@ -52,8 +52,8 @@ ol.steps { padding-inline-start: 18px; margin: 6px 0; font-size: 13px; color: va
 </style>
 </head>
 <body>
-<script src="assets/i18n.js?v=20261202b"></script>
-<script src="assets/app.js?v=20261202b"></script>
+<script src="assets/i18n.js?v=20261202c"></script>
+<script src="assets/app.js?v=20261202c"></script>
 <script>DMS.nav('live.html');</script>
 <main class="page">
   <div class="head">
@@ -96,7 +96,8 @@ ol.steps { padding-inline-start: 18px; margin: 6px 0; font-size: 13px; color: va
           <span><i class="dash" style="border-color:var(--ink)"></i><b data-i18n="lg_thr"></b></span>
           <span><i class="box" style="background:var(--ok)"></i><b data-i18n="st0"></b></span>
           <span><i class="box" style="background:var(--check)"></i><b data-i18n="st2"></b></span>
-          <span><i class="box" style="background:var(--alarm)"></i><b data-i18n="st3"></b></span></div>
+          <span><i class="box" style="background:var(--alarm)"></i><b data-i18n="st3"></b></span>
+          <span><i class="box" style="background:var(--purple)"></i><b data-i18n="st4"></b></span></div>
       </div>
     </section>
 
@@ -162,7 +163,7 @@ const LEARN_W = 0.8, LEARN_HIST = 60, LEARN_BLINKS = 15, MIN_FPS = 15;
 const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 const $ = id => document.getElementById(id), T = DMS.t, N = DMS.num;
 const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d');
-let landmarker = null, buffer = [], last = {}, frames = 0, fpsT = performance.now(), fps = 0, earNow = null, lastBeep = 0, running = false;
+let landmarker = null, buffer = [], last = {}, frames = 0, fpsT = performance.now(), fps = 0, earNow = null, pitchNow = null, lastBeep = 0, running = false;
 let lastChart = 0, lastHisto = 0, msgKey = null, msgVars = null;
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -193,12 +194,15 @@ function loop() {
   if (res.faceLandmarks && res.faceLandmarks.length) {
     const pts = res.faceLandmarks[0].map(l => [Math.trunc(l.x * w), Math.trunc(l.y * h)]);
     earNow = (ear(pts, LEFT) + ear(pts, RIGHT)) / 2;
+    // head pitch (degrees, + = head down) from the forehead→chin line in 3D; z is on the x (width) scale
+    const F = res.faceLandmarks[0][10], Cn = res.faceLandmarks[0][152];
+    pitchNow = Math.atan2((Cn.z - F.z) * w, (Cn.y - F.y) * h) * 180 / Math.PI;
     if ($('marks').checked) { ctx.fillStyle = 'rgba(111, 227, 176, 0.55)';
       for (const i of [...LEFT, ...RIGHT]) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 1.6, 0, 2 * Math.PI); ctx.fill(); } }
-  } else earNow = null;
-  buffer.push({t: now / 1000, ear: earNow});
+  } else { earNow = null; pitchNow = null; }
+  buffer.push({t: now / 1000, ear: earNow, pitch: pitchNow});
   if (rec) rec.push([((now - recT0) / 1000).toFixed(3), earNow == null ? '' : earNow.toFixed(4), recLabel,
-                     last.state ?? '', last.p ?? '', last.alarm ?? '', fps.toFixed(1)]);
+                     last.state ?? '', last.p ?? '', last.alarm ?? '', fps.toFixed(1), pitchNow == null ? '' : pitchNow.toFixed(1)]);
   frames++; if (now - fpsT > 1000) { fps = frames * 1000 / (now - fpsT); frames = 0; fpsT = now; }
   requestAnimationFrame(loop);
 }
@@ -235,11 +239,11 @@ function render() {
     $('learnTxt').textContent = T('learn_t', {p: N(100 * prog, 0), w: waiting});
     $('learnBar').style.width = (100 * prog).toFixed(0) + '%';
     $('bannerSub').textContent = s.state === 3 ? (s.alarm_reason ? T(s.alarm_reason) : '') + (learning ? ' · ' + T('sub_still') : '') :
-      (learning && s.state === 2 ? T('sub_cal') : '');
+      s.state === 4 ? T('sub_down') : (learning && s.state === 2 ? T('sub_cal') : '');
     if (s.state === 3 && performance.now() - lastBeep > 1500) { beep(); lastBeep = performance.now(); }
   }
   const st = s.ready ? s.state : 1;
-  $('stage').classList.toggle('alarm', st === 3); $('stage').classList.toggle('check', st === 2);
+  $('stage').classList.toggle('alarm', st === 3); $('stage').classList.toggle('check', st === 2 || st === 4);
   const cs = $('camState'); cs.style.display = s.ready ? '' : 'none'; cs.textContent = s.ready ? DMS.state(st) + ' · ' + DMS.pct(s.p) : ''; cs.style.background = DMS.stateColor(st);
   $('mbar').className = 'state-' + st; $('mbarState').textContent = s.ready ? DMS.state(st) : T(running ? 'b_starting' : 'b_off');
   $('mbarP').textContent = s.ready ? DMS.pct(s.p) : '';
@@ -249,6 +253,7 @@ function render() {
     ['k_b', s.cal_b == null ? '–' : N(s.cal_b, 3)], ['k_c', s.cal_c == null ? '–' : N(s.cal_c, 3)],
     ['k_w', s.cal_w == null ? '–' : N(s.cal_w, 2)], ['k_adapt', DMS.status(s.cal_status)],
     ['k_openyou', s.eye_open_2s == null ? '–' : DMS.pct(s.eye_open_2s)],
+    ['k_head', s.head_pitch == null ? '–' : N(s.head_pitch, 0) + T('deg') + (s.looking_down ? ' · ' + T('head_down') : '')],
     ['k_micro', yn(s.microsleep)], ['k_narrow', yn(s.sustained_narrow)],
     ['k_blinks', s.blinks_seen == null ? '–' : N(s.blinks_seen, 0)], ['k_quality', s.quality == null ? '–' : N(s.quality, 2)],
     ['k_session', s.session_s == null ? '–' : N(s.session_s, 0) + ' ' + T('sec')],
@@ -326,7 +331,7 @@ $('lblBtn').onclick = () => {
   $('lblBtn').className = 'btn' + (recLabel ? ' primary' : ''); recUpdate();
 };
 $('dlBtn').onclick = () => {
-  const rows = ['t_s,ear,label_user,state,p,alarm,fps', ...rec.map(r => r.join(','))].join('\n');
+  const rows = ['t_s,ear,label_user,state,p,alarm,fps,pitch', ...rec.map(r => r.join(','))].join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([rows], {type: 'text/csv'}));
   a.download = `dms01_session_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.csv`;

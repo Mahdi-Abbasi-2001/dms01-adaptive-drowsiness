@@ -10,3 +10,4 @@ competition-booklet.pdf
 .git/
 **/__pycache__/
 dev_*.py
+.deploy_v1/

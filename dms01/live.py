@@ -23,6 +23,7 @@ import pandas as pd
 from .calibrator import CENTERS, CalibratorState, OFF
 from .decision import decide
 from .features import calibrated_features_tail, raw_features_tail
+from .headpose import HeadGate
 from .quality import clean
 
 FPS = 30
@@ -42,9 +43,11 @@ class LiveSession:
 
     def reset(self):
         with self.lock:
-            self.t, self.e = [], []
+            self.t, self.e, self.pt = [], [], []
             self.t0 = self.next_g = None
             self.g_t, self.g_e = [], []
+            self.g_down, self.rel_pitch = [], np.nan
+            self.gate = HeadGate()                         # live-only head-pose quality gate
             # one webcam session = one person: the "reset session" button is the driver change, so the
             # automatic switch detector is off here (head pose / acted narrowing looked like a new driver)
             self.cal = CalibratorState(self.sys.prior, dataclasses.replace(self.sys.cal_params, detect_switch=False))
@@ -62,10 +65,11 @@ class LiveSession:
                 if self.t and t <= self.t[-1]:
                     continue
                 self.t.append(t)
-                e = s.get('ear')
+                e, hp = s.get('ear'), s.get('pitch')
                 self.e.append(np.nan if e is None else float(e))
+                self.pt.append(np.nan if hp is None else float(hp))
             if len(self.t) > 4000:                         # raw samples only need a short memory
-                self.t, self.e = self.t[-2000:], self.e[-2000:]
+                self.t, self.e, self.pt = self.t[-2000:], self.e[-2000:], self.pt[-2000:]
 
     def _extend_grid(self):
         """Append newly completed 30 fps grid frames; returns how many were added."""
@@ -78,7 +82,15 @@ class LiveSession:
         idx = np.clip(np.searchsorted(t, g), 1, len(t) - 1)
         near = np.where(np.abs(t[idx - 1] - g) < np.abs(t[idx] - g), idx - 1, idx)
         ear = e[near].copy()
-        ear[np.abs(t[near] - g) > 0.1] = np.nan
+        far = np.abs(t[near] - g) > 0.1
+        ear[far] = np.nan
+        pitch = np.asarray(self.pt)[near]
+        pitch[far] = np.nan
+        for i in range(len(g)):                            # head pose: looking down is "not measurable", not "closed" (see headpose.py)
+            gate, down, self.rel_pitch = self.gate.step(pitch[i], ear[i])
+            if gate:
+                ear[i] = self.gate.fill()
+            self.g_down.append(down)
         self.g_t += list(g)
         self.g_e += list(ear)
         self.next_g = g[-1] + 1 / FPS
@@ -119,6 +131,7 @@ class LiveSession:
         rec['p_static'], rec['sd_static'] = S.cal_static.predict(p_s_raw), sd_s
         rec['p'], rec['sd_adapt'], rec['p_off'] = S.cal_main.predict(p_on), sd_on, S.cal_main.predict(p_off)
         rec['g_t'] = gt[new]
+        rec['down'] = np.asarray(self.g_down[-k:], bool)
         rows = rec if self.rows is None else pd.concat([self.rows, rec], ignore_index=True)
         self.rows = rows.iloc[-DEC_WIN:].reset_index(drop=True)
         h = self.rows.assign(sid='live')
@@ -143,6 +156,8 @@ class LiveSession:
     def _pack(self, gt, out, out_off, ms, k):
         S, H = self.sys, self.cal.H
         last, lo = out.iloc[-1], out_off.iloc[-1]
+        down = self.rows['down'].to_numpy(bool)
+        st = np.where(down & (out.state.to_numpy() < 3), 4, out.state.to_numpy())   # 4 = LOOKING DOWN
         h, ho = out.iloc[::3], out_off.iloc[::3]                 # 10 Hz history for the chart
         f = lambda s: [None if pd.isna(v) else round(float(v), 4) for v in s]
         hist = H.h.reshape(-1, 5).sum(1)                         # 60 bins of 0.01 EAR
@@ -150,7 +165,8 @@ class LiveSession:
         return dict(
             ready=True, t=round(float(gt[-1] - self.t0), 2), session_s=round(len(self.g_t) / FPS, 1),
             p=round(float(last.p_smooth), 3), uncertainty=round(float(last.uncertainty), 3),
-            state=int(last.state), alarm=int(last.alarm), warn=int(last.warn),
+            state=int(st[-1]), alarm=int(last.alarm), warn=int(last.warn), looking_down=bool(down[-1]),
+            head_pitch=None if np.isnan(self.rel_pitch) else round(float(self.rel_pitch), 1),
             p_off=round(float(lo.p_smooth), 3), state_off=int(lo.state),
             cal_b=round(float(last.cal_b), 4), cal_c=round(float(last.cal_c), 4), cal_w=round(float(last.cal_w), 3),
             cal_status=int(last.cal_status), cal_profile=int(last.cal_profile), quality=round(float(last.q), 3),
@@ -166,4 +182,4 @@ class LiveSession:
             events=[dict(t=e['t_s'], kind=e['kind']) for e in self.events[-12:]],
             hist=dict(t=[round(float(x), 2) for x in (gt - gt[-1])[::3]],
                       ear=f(h.ear), b=f(h.cal_b), c=f(h.cal_c), p=f(h.p_smooth), p_off=f(ho.p_smooth),
-                      state=[int(x) for x in h.state], state_off=[int(x) for x in ho.state]))
+                      state=[int(x) for x in st[::3]], state_off=[int(x) for x in ho.state]))

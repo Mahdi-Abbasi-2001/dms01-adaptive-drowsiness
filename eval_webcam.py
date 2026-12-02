@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from dms01.decision import decide
+from dms01.headpose import apply_gate
 from dms01.pipeline import DMSSystem
 
 FPS = 30
@@ -23,6 +24,7 @@ FPS = 30
 ap = argparse.ArgumentParser()
 ap.add_argument('files', nargs='+')
 ap.add_argument('--model', default='models/dms01_system.pkl')
+ap.add_argument('--no-headpose', dest='headpose', action='store_false', help='ignore the pitch column')
 a = ap.parse_args()
 S = DMSSystem.load(a.model)
 
@@ -36,9 +38,15 @@ def to_grid(rec):
     idx = np.clip(np.searchsorted(t, g), 1, len(t) - 1)
     near = np.where(np.abs(t[idx - 1] - g) < np.abs(t[idx] - g), idx - 1, idx)
     ear = e[near].copy()
-    ear[np.abs(t[near] - g) > 0.1] = np.nan
+    far = np.abs(t[near] - g) > 0.1
+    ear[far] = np.nan
+    down = np.zeros(len(g), bool)
+    if 'pitch' in rec and a.headpose:                  # same head-pose gate as the live server
+        pitch = pd.to_numeric(rec.pitch, errors='coerce').to_numpy(float)[near]
+        pitch[far] = np.nan
+        ear, down = apply_gate(ear, pitch)
     return pd.DataFrame(dict(sid='webcam', drv='webcam', gl='', sc='', t=np.arange(len(g)), ear=ear,
-                             label=y[near], session='webcam'))
+                             label=y[near], session='webcam', down=down))
 
 
 def episodes(flag):
@@ -46,12 +54,14 @@ def episodes(flag):
     return list(zip(np.flatnonzero(np.diff(f) == 1), np.flatnonzero(np.diff(f) == -1)))
 
 
-def score(o, y):
+def score(o, y, down):
     alert = y == 0
     hours = alert.sum() / FPS / 3600
     r = {}
     for lvl, col in (('L1', 'warn'), ('L2', 'alarm')):
-        w = o[col].to_numpy()
+        w = o[col].to_numpy().astype(bool)
+        if col == 'warn':                              # looking down replaces CHECK DRIVER (not the ALARM)
+            w = w & ~(down & (o.state.to_numpy() < 3))
         n_alert_ep = sum(1 for s, e in episodes(w) if alert[s:e].mean() > 0.5)
         r[f'{lvl}_per_hour_alert'] = n_alert_ep / hours if hours > 0 else np.nan
         r[f'{lvl}_time_share_alert'] = float(w[alert].mean()) if alert.any() else np.nan
@@ -63,6 +73,7 @@ def score(o, y):
                 lat.append(hit[0] / FPS)
         r[f'{lvl}_drowsy_detected'] = float(np.mean(det)) if det else np.nan
         r[f'{lvl}_median_delay_s'] = float(np.median(lat)) if lat else np.nan
+    r['looking_down_share'] = float(down.mean())
     return r
 
 
@@ -70,12 +81,12 @@ rows = []
 for f in a.files:
     rec = pd.read_csv(f)
     df = to_grid(rec)
-    y = df.label.to_numpy()
+    y, down = df.label.to_numpy(), df.down.to_numpy()
     for adapt in (True, False):
         o, _ = S.predict(df, adapt=adapt)
         o = decide(o if adapt else o.assign(cal_w=1.0), S.decision)
         rows.append(dict(file=Path(f).name, adaptation='on' if adapt else 'off',
-                         minutes=len(df) / FPS / 60, alert_min=(y == 0).sum() / FPS / 60, **score(o, y)))
+                         minutes=len(df) / FPS / 60, alert_min=(y == 0).sum() / FPS / 60, **score(o, y, down)))
 R = pd.DataFrame(rows)
 pd.set_option('display.width', 200)
 print(R.round(2).to_string(index=False))

@@ -12,3 +12,4 @@ results/full/*.pkl
 .claude/
 __pycache__/
 *.pyc
+.deploy_v1/

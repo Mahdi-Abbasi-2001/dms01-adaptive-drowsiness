@@ -43,7 +43,7 @@
     },
     state(s) { return DMS.t('st' + s); },
     status(s) { return s == null ? '–' : DMS.t('ad' + s); },
-    stateColor(s) { return DMS.css(['--ok', '--unc', '--check', '--alarm'][s] || '--unc'); },
+    stateColor(s) { return DMS.css(['--ok', '--unc', '--check', '--alarm', '--purple'][s] || '--unc'); },
     plotLayout(extra) {
       const fg = DMS.css('--ink'), grid = DMS.css('--rule');
       return Object.assign({
