@@ -1,4 +1,5 @@
-/* DMS-01 web app: shared design system (light and dark) */
+/* DMS-01 web app: shared design system (light and dark, Persian RTL and English LTR) */
+@font-face { font-family: "Vazirmatn"; src: url("fonts/Vazirmatn-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   --paper: #f8f6f0; --card: #ffffff; --ink: #1c1b19; --muted: #6b675e; --faint: #9a968c;
   --rule: #e3dfd4; --rule-strong: #cfc9bb;
@@ -26,6 +27,12 @@
 }
 
 * { box-sizing: border-box; }
+html[lang="fa"] { --serif: "Vazirmatn", "Tahoma", sans-serif; --sans: "Vazirmatn", "Tahoma", sans-serif; }
+html[lang="fa"] body { line-height: 1.8; }
+html[lang="fa"] h1, html[lang="fa"] h2, html[lang="fa"] h3 { letter-spacing: 0; line-height: 1.45; }
+html[lang="fa"] .eyebrow, html[lang="fa"] .section-title, html[lang="fa"] table.data th { letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+.ltr { direction: ltr; }
+html[lang="fa"] .loglist li, html[lang="fa"] .kv b, html[lang="fa"] .num, html[lang="fa"] .stat .v, html[lang="fa"] table.data td { font-family: var(--sans); }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--sans); }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -46,11 +53,12 @@ p { margin: 0 0 .8em; }
 .brand { font: 600 16px/1 var(--serif); color: var(--ink); text-decoration: none; display: flex; gap: 10px; align-items: center; }
 .brand .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-grid; place-items: center; }
 .brand .mark i { width: 12px; height: 6px; border-radius: 50%; background: var(--paper); display: block; }
-nav.tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+nav.tabs { display: flex; gap: 4px; margin-inline-start: auto; flex-wrap: wrap; }
+.tools { display: flex; gap: 6px; }
 nav.tabs a { padding: 6px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: 14px; }
 nav.tabs a:hover { color: var(--ink); background: var(--accent-soft); }
 nav.tabs a.on { color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
-.theme { border: 1px solid var(--rule); background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+.theme { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
 
 .page { max-width: 1280px; margin: auto; padding: 20px; }
 .card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
@@ -83,13 +91,13 @@ input[type=checkbox] { accent-color: var(--accent); }
 .meter.blue > span { background: var(--accent); }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13.5px; }
 .kv span { color: var(--muted); }
-.kv b { font-weight: 500; font-size: 13px; text-align: right; }
+.kv b { font-weight: 500; font-size: 13px; text-align: end; }
 .section-title { font: 600 12px/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .loglist { list-style: none; padding: 0; margin: 0; font-size: 13px; max-height: 170px; overflow: auto; }
 .loglist li { padding: 4px 0; border-bottom: 1px dashed var(--rule); font-family: var(--mono); font-size: 12px; }
 .note { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 13.5px; }
-.callout.warn { border-left-color: var(--alarm); background: color-mix(in srgb, var(--alarm) 12%, var(--card)); }
+.callout { border-inline-start: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+.callout.warn { border-inline-start-color: var(--alarm); background: color-mix(in srgb, var(--alarm) 12%, var(--card)); }
 .pulse { animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(179, 48, 42, 0); } 50% { box-shadow: 0 0 0 8px rgba(179, 48, 42, .28); } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
@@ -102,8 +110,8 @@ input[type=checkbox] { accent-color: var(--accent); }
 .stat .c { font-size: 12px; color: var(--faint); margin-top: 6px; }
 
 table.data { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-table.data th, table.data td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: right; }
-table.data th:first-child, table.data td:first-child { text-align: left; }
+table.data th, table.data td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: end; }
+table.data th:first-child, table.data td:first-child { text-align: start; }
 table.data th { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; }
 table.data td { font-family: var(--mono); font-size: 12.5px; }
 table.data td:first-child { font-family: var(--sans); font-size: 13.5px; }
@@ -111,3 +119,30 @@ table.data tr.hl td { background: var(--accent-soft); }
 
 footer { border-top: 1px solid var(--rule); margin-top: 32px; padding: 18px 20px; color: var(--faint); font-size: 12.5px; }
 footer .in { max-width: 1280px; margin: auto; }
+
+/* chart blocks: title, plain-language "how to read", legend chips, the plot itself (always LTR) */
+.chart { margin: 0; }
+.chart + .chart { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.chart h3 { font-family: var(--sans); font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.chart .read { font-size: 12.5px; color: var(--muted); margin: 0 0 6px; line-height: 1.6; }
+.chart .plot { direction: ltr; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; }
+.legend i.dot { border-top-style: dotted; } .legend i.dash { border-top-style: dashed; }
+.legend i.box { width: 12px; height: 10px; border: 0; border-radius: 2px; }
+.num { unicode-bidi: isolate; }
+@media (max-width: 640px) {
+  .page { padding: 14px; }
+  .card { padding: 12px; }
+  .topbar .in { padding: 8px 14px; gap: 8px; }
+  .topbar { position: static; }
+  .brand { font-size: 13.5px; }
+  .tools .theme { padding: 4px 9px; font-size: 12px; }
+  nav.tabs { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  nav.tabs a { padding: 6px 8px; font-size: 13px; }
+  .tools { margin-inline-start: auto; }
+  .banner { font-size: 17px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { padding: 10px 12px; } .stat .v { font-size: 21px; }
+}

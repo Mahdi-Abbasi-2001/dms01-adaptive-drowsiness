@@ -56,8 +56,9 @@ def score_rows(outs, base):
     for name, o in outs.items():
         m = o.label.notna().to_numpy()
         # official Warning Status = level-1 warning (CHECK DRIVER or ALARM); level 2 = eye-confirmed ALARM
-        r = dict(base, system=name, **frame_metrics(o.label[m], o.p[m], o.warn[m]))
-        r.update({f'alarm_{k}': v for k, v in frame_metrics(o.label[m], o.p[m], o.alarm[m]).items()
+        # the system's drowsiness probability is the filtered one (p_smooth)
+        r = dict(base, system=name, **frame_metrics(o.label[m], o.p_smooth[m], o.warn[m]))
+        r.update({f'alarm_{k}': v for k, v in frame_metrics(o.label[m], o.p_smooth[m], o.alarm[m]).items()
                   if k in ('recall', 'far', 'macro_f1', 'precision')})
         st = o.state.to_numpy()
         r['uncertain_frac'] = float(np.isin(st, (UNCERTAIN, UNCERTAIN_ALERT)).mean())
@@ -164,3 +165,22 @@ def baselines(S):
             rows.append(dict(drv=d, system=name, scenario='D01_new_driver',
                              **frame_metrics(te.label, te[col], te[col] >= thr)))
     return pd.DataFrame(rows)
+
+
+def measure_adaptation_time(S, prior=None, repeats=3):
+    """Booklet metric 14: processing time of the online model update (the self-calibration
+    step), in microseconds per frame, measured on real driver sessions."""
+    import time as _time
+    from .calibrator import CalParams, CalibratorState, Prior
+    from .quality import clean
+    c = clean(S)
+    prior = prior or Prior.fit(c)
+    x, v, q = c.ear_c.to_numpy(), c.valid.to_numpy(), c.q.to_numpy()
+    pa = np.zeros(len(c))
+    best = np.inf
+    for _ in range(repeats):
+        st = CalibratorState(prior, CalParams())
+        t0 = _time.perf_counter()
+        st.run(x, v, q, pa)
+        best = min(best, (_time.perf_counter() - t0) / len(c))
+    return dict(adaptation_us_per_frame=best * 1e6, frames=len(c))

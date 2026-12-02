@@ -117,7 +117,8 @@ Pp('Each frame passes through a frozen static anchor path and a self-adapting pa
 IMG(HERE / 'arch.png', 11, 'Figure 2. Data flow for one frame. Teal: frozen anchor; purple: self-adapting path; dashed: safety links.')
 H('2.1 Input quality', 2)
 Pp('EAR values outside 0.02–0.6, or spikes far above the recent open-eye level, are marked invalid. Invalid and missing frames '
-   'are held at their last valid value and flagged. A causal quality score q (share of valid frames over the last 2 s) and the '
+   'are held at their last valid value and flagged. A causal 3-frame median removes single-frame landmark jitter '
+   'while keeping blinks, which last 3–6 frames. A causal quality score q (share of valid frames over the last 2 s) and the '
    'current gap length are passed to the models, the calibrator and the uncertainty estimate.')
 H('2.2 Causal temporal features', 2)
 Pp('All features use only past and current frames, over windows from 0.5 s to 60 s:')
@@ -139,7 +140,9 @@ BL(['No alert-start assumption: even drowsy drivers open their eyes fully betwee
     'quickly be "learned as normal". During warm-up, the estimate is shrunk toward a population prior fitted on the training '
     'drivers (n0 = 10 s).',
     'Eye-size invariance: dividing by b removes individual eye geometry, glasses offsets and slow drift. Rescaled training '
-    'copies (0.8–1.2×) teach the model to use the calibrated signals.',
+    'copies (0.8–1.2×) teach the model to use the calibrated signals. Half of the corrupted training copies are made '
+    '"webcam-like": a 15–28 fps frame rate resampled to 30 fps with sample-and-hold, as the live server does, and a slow '
+    'drift of the EAR level that mimics changes in camera angle.',
     'Warm-up: a fully personalised state needs about 1.5–2 minutes: the profile confidence, a full 60 s history for the '
     'longest feature windows, and about 15 real blinks. Protection is active from the first frame (microsleep and '
     'sustained-narrowing alarms, the static safety floor), but warnings are less certain during this phase. The live '
@@ -176,7 +179,10 @@ BL(['Models are LightGBM ensembles, bootstrapped over whole clips (k models). Th
     'Remaining states: UNCERTAIN (insufficient information, low risk) and OK.',
     'Warnings are computed before and independently of uncertainty. Uncertainty can only escalate an OK frame, never suppress '
     'a warning or an alarm, so "uncertain" cannot be used to dodge detection.',
-    'Thresholds are chosen on out-of-fold predictions of the training drivers, by maximising macro-F1.',
+    'Operating point: on out-of-fold predictions of the training drivers, the warning threshold is the one with the fewest '
+    'false alarms that still detects at least 92% of drowsy frames (the booklet asks to reduce false alarms without an '
+    'undue rise in missed detections). An earlier version maximised macro-F1, which on data that is 55% drowsy pushed the '
+    'system to warn most of the time. Hysteresis is 0.05, and the uncertain-alert path needs at least 80% of the threshold.',
     'Warm-up rule: while the driver is not yet calibrated, the ALARM threshold can be raised by k·(1 − w), where w is the '
     'calibration confidence. Replaying the demo showed that about 40% of false alarms happen in the first ~90 s of a '
     'session. k is learned on training drivers only (macro-F1 on out-of-fold predictions). Evidence between the two '
@@ -195,6 +201,11 @@ BL(['Per-clip normalisation (EAR divided by a rolling 30 s level) absorbs drowsi
     'blocked exactly the adaptation that was needed. We concluded that adaptation must not depend on a scale-sensitive judge.',
     'Output-level adaptation (per-driver thresholds) has little to offer: even an oracle per-driver threshold improves macro-F1 '
     'by only +0.01 to +0.035.',
+    'A two-state Bayesian "drowsiness state" filter on top of the per-frame probability (drowsiness as a slowly changing '
+    'state). On held-out predictions it did not lower false alarms at equal recall (0.40–0.43 vs 0.34 at 90% recall) and '
+    'worsened the Brier score, so the final system keeps a light 0.5 s smoothing. The analysis showed that most false '
+    'alarms came from the operating point (a macro-F1-optimal threshold, long hysteresis, a permissive uncertain-alert '
+    'path), not from the model, which led to the operating-point change in Section 2.5.',
     'Detecting a driver change from EAR alone is fundamentally ambiguous. Drowsiness shifts the EAR distribution about as much '
     'as a different driver does (Page-Hinkley: 9 false alarms over 7 single-driver sessions at useful sensitivity). We '
     'therefore made a detection cheap to get wrong (soft reset plus profile bank) instead of trusting it.'])
@@ -225,6 +236,34 @@ Pp('Metrics are computed on frames using the level-1 warning status: precision, 
    'with and without adaptation. Forgetting compares driver A\'s return segment after B with the same segment without B.')
 
 H('5. Results')
+H('5.0 The booklet\'s 14 evaluation metrics', 2)
+_a = M[(M.scenario == 'D01_new_driver') & (M.system == 'adaptive')]
+_s = M[(M.scenario == 'D01_new_driver') & (M.system == 'static')]
+_u = U.groupby('system')[['recall_first', 'recall_last']].mean()
+_at = json.load(open(R / 'adaptation_time.json')) if (R / 'adaptation_time.json').exists() else None
+_rob = {sc: mean(sc, 'adaptive', 'auroc') for sc in ('D07_noise_0.02', 'D08_missing_0.3', 'D10_combined')}
+_fg = None
+if MP is not None and len(MP):
+    _g = MP[MP.system == 'adaptive']
+    _fg = _g[_g.scenario == 'D06_ref_noB'].auroc.mean() - _g[_g.scenario == 'D06_return'].auroc.mean()
+TB(['#', 'Metric (booklet)', 'Result (new drivers, adaptive system)'], [
+    ['1', 'Precision', f(_a.precision.mean())],
+    ['2', 'Drowsiness Recall (main)', f(_a.recall.mean())],
+    ['3', 'Macro F1-Score', f'{f(_a.macro_f1.mean())} (static model {f(_s.macro_f1.mean())})'],
+    ['4', 'AUROC', f'{f(_a.auroc.mean())} (static {f(_s.auroc.mean())})'],
+    ['5', 'False alarm rate (main)', f'{f(_a.far.mean())} (static {f(_s.far.mean())}); siren level {f(_a.alarm_far.mean())}'],
+    ['6', 'Missed target', f(_a.miss.mean())],
+    ['7', 'Adaptation Gain (main)', f'AUROC {_a.auroc.mean() - _s.auroc.mean():+.3f}, macro-F1 {_a.macro_f1.mean() - _s.macro_f1.mean():+.3f} vs static; '
+          f'0.75x eyes AUROC {mean("D03_eye_size_0.75", "adaptive", "auroc") - mean("D03_eye_size_0.75", "static", "auroc"):+.3f}'],
+    ['8', 'Unsafe Adaptation (main)', f'recall {f(_u.loc["adaptive", "recall_first"])} -> {f(_u.loc["adaptive", "recall_last"])} over a long drowsy '
+          f'exposure; loss caused by adaptation {max(0.0, _u.loc["adapt_off", "recall_last"] - _u.loc["adaptive", "recall_last"]):.3f}'],
+    ['9', 'Forgetting Measure', '–' if _fg is None else f'{_fg:.3f} AUROC on a returning driver'],
+    ['10', 'Worst-Driver Performance', f'AUROC {f(_a.auroc.min())}, macro-F1 {f(_a.macro_f1.min())}'],
+    ['11', 'Brier Score', f(_a.brier.mean())],
+    ['12', 'Robustness', 'AUROC ' + ', '.join(f'{k.split("_", 1)[1].replace("_", " ")} {f(v)}' for k, v in _rob.items())],
+    ['13', 'Inference Time', f'{T.sec_per_frame.mean() * 1e6:.0f} µs per frame on a CPU'],
+    ['14', 'Adaptation Time', '–' if _at is None else f'{_at["adaptation_us_per_frame"]:.0f} µs per frame (self-calibration update)'],
+], 'Table 3a. All 14 metrics of the booklet in one place (D01 = drivers never seen in training; details in the following sections).')
 H('5.1 New driver (D01) and baselines', 2)
 rows = []
 for s in SYS:

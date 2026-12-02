@@ -37,6 +37,9 @@ T.to_csv(OUT / 'timing.csv', index=False)
 with open(OUT / 'preds_lodo.pkl', 'wb') as f:
     pickle.dump(P, f)
 
+from dms01.evaluate import measure_adaptation_time
+json.dump(measure_adaptation_time(S), open(OUT / 'adaptation_time.json', 'w'))
+
 B = baselines(S)
 B.to_csv(OUT / 'baselines.csv', index=False)
 

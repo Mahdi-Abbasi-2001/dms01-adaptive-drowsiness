@@ -1,118 +1,99 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Adaptive Drowsiness Monitor · DMS-01</title>
-<link rel="stylesheet" href="assets/app.css">
+<title data-i18n-title="nav_overview">Overview</title>
+<link rel="stylesheet" href="assets/app.css?v=20261202b">
 <style>
 .hero { max-width: 900px; margin: 18px 0 22px; }
+.abstract { font-family: var(--serif); font-size: 17px; line-height: 1.75; }
 .how { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
 @media (max-width: 900px) { .how { grid-template-columns: 1fr; } }
 .how .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.abstract { font-family: var(--serif); font-size: 17px; line-height: 1.65; }
+.how .steps .card p { font-size: 14px; margin: 0; }
 .tryit { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .tryit a.card { text-decoration: none; color: inherit; display: block; transition: border-color .15s, transform .15s; }
 .tryit a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
-.tryit h3 { margin-bottom: 4px; }
-.cols3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.cols3 .card p { font-size: 14px; }
 .archfig img { width: 100%; max-width: 420px; display: block; margin: auto; border-radius: 6px; background: #fff; }
-ol.lim { padding-left: 20px; font-size: 14px; } ol.lim li { margin-bottom: 6px; }
+ol.lim { padding-inline-start: 20px; font-size: 14px; margin: 0; } ol.lim li { margin-bottom: 6px; }
+@media (min-width: 901px) { .archfig { position: sticky; top: 70px; } }
 </style>
 </head>
 <body>
-<script src="assets/app.js"></script>
+<script src="assets/i18n.js?v=20261202b"></script>
+<script src="assets/app.js?v=20261202b"></script>
 <script>DMS.nav('index.html');</script>
 <main class="page">
   <div class="hero">
-    <div>
-      <div class="eyebrow">Kerman Motor AI challenge · DMS-01</div>
-      <h1>Safe self-calibrating drowsiness detection from eye openness alone</h1>
-      <p class="abstract">A driver monitor that learns each new driver's eyes online, without labels, without manual calibration and
-        without assuming the driver starts alert. The models stay frozen; only a small, guarded eye profile adapts, so the system
-        cannot learn drowsiness as "normal". Every number on this page comes from drivers the system never saw in training.</p>
-      <div class="controls" style="margin-top:14px">
-        <a class="btn primary" href="replay.html" style="text-decoration:none">Open the dataset replay</a>
-        <a class="btn" href="live.html" style="text-decoration:none">Try it with your webcam</a>
-      </div>
+    <div class="eyebrow" data-i18n="i_eyebrow"></div>
+    <h1 data-i18n="i_title"></h1>
+    <p class="abstract" data-i18n="i_abstract"></p>
+    <div class="controls" style="margin-top:14px">
+      <a class="btn primary" href="replay.html" style="text-decoration:none" data-i18n="i_btn_replay"></a>
+      <a class="btn primary" href="live.html" style="text-decoration:none" data-i18n="i_btn_live"></a>
     </div>
   </div>
 
   <div class="stats" id="stats"></div>
 
-  <h2>Results on unseen drivers</h2>
+  <h2 data-i18n="i_h_results"></h2>
   <div class="card">
     <div style="overflow-x:auto"><table class="data" id="restable"></table></div>
-    <p class="note" style="margin:10px 0 0">Leave-one-driver-out over the 4 drivers of the reference dataset (mean over held-out
-      drivers). Level 1 = CHECK DRIVER (official warning status); level 2 = ALARM, confirmed by visible eye evidence.
-      FAR = share of alert frames with a warning.</p>
+    <p class="note" style="margin:10px 0 0" data-i18n="i_table_note"></p>
   </div>
 
-  <h2>How it works</h2>
+  <h2 data-i18n="i_h_how"></h2>
   <div class="how">
-    <figure class="card archfig" style="position:sticky;top:70px">
-      <img src="assets/architecture.png" alt="System architecture: frozen anchor path and self-adapting path">
-      <figcaption><b>Figure 1.</b> One frame's path through the system: a frozen static anchor (teal) and a self-adapting path
-        (purple), joined by safety links (dashed).</figcaption>
+    <figure class="card archfig">
+      <img src="assets/architecture.png" alt="architecture">
+      <figcaption data-i18n-html="i_fig1"></figcaption>
     </figure>
-  <div class="steps">
-    <div class="card"><h3>1 · Measure</h3><p>The eye aspect ratio (lid height ÷ eye width) at 30 fps, with a quality check for
-      missing frames and spikes. Causal features over 0.5–60 s: blink rate and duration, closure runs, PERCLOS-style shares.</p></div>
-    <div class="card"><h3>2 · Self-calibrate</h3><p>A histogram of the driver's own eyes gives their open level (90th percentile)
-      and closed level (median blink bottom). It needs no labels and works even if the drive starts drowsy, because drowsy drivers
-      still open their eyes fully between closures.</p></div>
-    <div class="card"><h3>3 · Guard</h3><p>Frozen models, rollback when the frozen anchor keeps alarming while the baseline sinks,
-      a profile bank for returning drivers, and a soft reset for a new face: adaptation can help but cannot silence a warning.</p></div>
-    <div class="card"><h3>4 · Decide</h3><p>Calibrated probability, ensemble spread and a conformal set give the uncertainty.
-      Two warning levels: CHECK DRIVER on model risk, ALARM only with visible eye evidence, a microsleep or sustained narrowing.</p></div>
-    <div class="card"><h3>5 · Evaluate honestly</h3><p>Leave-one-driver-out on the reference data, twelve stress scenarios (drowsy
-      starts, drift, eye size, noise, missing data, driver switch and return), and self-tests for causality and the
-      never-suppress rule.</p></div>
-    <div class="card"><h3>6 · Run anywhere</h3><p>CPU only, about a tenth of a millisecond per frame. In the live test the face
-      landmarks run in the browser and only the eye-openness numbers reach the server, never the video.</p></div>
-  </div>
+    <div class="steps">
+      <div class="card"><h3 data-i18n="i_s1_t"></h3><p data-i18n="i_s1"></p></div>
+      <div class="card"><h3 data-i18n="i_s2_t"></h3><p data-i18n="i_s2"></p></div>
+      <div class="card"><h3 data-i18n="i_s3_t"></h3><p data-i18n="i_s3"></p></div>
+      <div class="card"><h3 data-i18n="i_s4_t"></h3><p data-i18n="i_s4"></p></div>
+      <div class="card"><h3 data-i18n="i_s5_t"></h3><p data-i18n="i_s5"></p></div>
+      <div class="card"><h3 data-i18n="i_s6_t"></h3><p data-i18n="i_s6"></p></div>
+    </div>
   </div>
 
-  <h2>Try it</h2>
+  <h2 data-i18n="i_h_try"></h2>
   <div class="tryit">
-    <a class="card" href="replay.html"><div class="eyebrow">Recorded data</div><h3>Dataset replay</h3>
-      <p class="muted small">Replay held-out drivers with their eyes, the warnings and the learned baseline. Includes drowsy starts,
-        long drowsiness, glasses changes and a returning driver.</p></a>
-    <a class="card" href="live.html"><div class="eyebrow">Your camera</div><h3>Live webcam test</h3>
-      <p class="muted small">Eye landmarks run in your browser; only the eye-openness numbers reach the server. Watch it learn
-        your eyes, with and without adaptation side by side.</p></a>
+    <a class="card" href="replay.html"><div class="eyebrow" data-i18n="i_try1_e"></div><h3 data-i18n="i_try1_t"></h3>
+      <p class="muted small" data-i18n="i_try1"></p></a>
+    <a class="card" href="live.html"><div class="eyebrow" data-i18n="i_try2_e"></div><h3 data-i18n="i_try2_t"></h3>
+      <p class="muted small" data-i18n="i_try2"></p></a>
   </div>
 
-  <h2>Limitations</h2>
-  <div class="card">
-    <ol class="lim">
-      <li>Only 4 drivers with acted drowsiness and clip-level labels; per-driver results vary by about ±0.1 AUROC.</li>
-      <li>About a quarter of drowsy frames (yawning, nodding) are invisible to the eyes; level-1 warnings remain frequent on some alert clips.</li>
-      <li>A fully personalised profile takes about 1.5–2 minutes; protection (microsleep, sustained narrowing) is active from the first frame.</li>
-      <li>This is a validated algorithm design, not an in-vehicle product: a car needs an infrared camera, embedded code, more signals and validation on hundreds of drivers.</li>
-    </ol>
-  </div>
+  <h2 data-i18n="i_h_lim"></h2>
+  <div class="card"><ol class="lim"><li data-i18n="i_lim1"></li><li data-i18n="i_lim2"></li><li data-i18n="i_lim3"></li><li data-i18n="i_lim4"></li></ol></div>
 </main>
-<footer><div class="in">Kerman Motor AI challenge · DMS-01 · Reference data: NTHU-DDD eye-aspect-ratio subset (Ajayi et al., Sensors 2026).
-  All results leave-one-driver-out. Research prototype; not for use in vehicles.</div></footer>
+<footer><div class="in" data-i18n="footer_main"></div></footer>
 <script>
 const R = /*SUMMARY*/;
-const f = (x, d = 3) => x == null ? '–' : (+x).toFixed(d);
-const tiles = [
-  [f(R.d01.adaptive.auroc), 'AUROC on unseen drivers', `static model ${f(R.d01.static.auroc)} · published on this data ${R.published_auroc}`],
-  [f(R.d01.adaptive.recall, 2), 'Drowsiness recall (level 1)', `false-alarm rate ${f(R.d01.adaptive.far, 2)}`],
-  [f(R.d01.adaptive.alarm_far, 2), 'False-alarm rate of the siren', `level-2 precision ${f(R.d01.adaptive.alarm_precision, 2)}`],
-  [f(R.eye075.adaptive, 3), 'AUROC with unusually small eyes', `${f(R.eye075.static, 3)} without self-calibration`],
-  [`${R.us_per_frame} µs`, 'CPU time per frame', 'no GPU · 30 fps budget is 33,333 µs'],
-];
-document.getElementById('stats').innerHTML = tiles.map(([v, l, c]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div><div class="c">${c}</div></div>`).join('');
-const rows = [['Static model (non-adaptive)', R.d01.static], ['Adaptation switched off', R.d01.adapt_off], ['Adaptive system', R.d01.adaptive]];
-document.getElementById('restable').innerHTML =
-  '<tr><th>System</th><th>AUROC</th><th>Worst driver</th><th>Recall</th><th>FAR</th><th>Macro-F1</th><th>Alarm FAR (L2)</th></tr>' +
-  rows.map(([n, m], i) => `<tr class="${i === 2 ? 'hl' : ''}"><td>${n}</td><td>${f(m.auroc)}</td><td>${f(m.worst)}</td><td>${f(m.recall)}</td><td>${f(m.far)}</td><td>${f(m.macro_f1)}</td><td>${f(m.alarm_far)}</td></tr>`).join('') +
-  R.baselines.map(b => `<tr><td>${b.name}</td><td>${f(b.auroc)}</td><td>${f(b.worst)}</td><td>${f(b.recall)}</td><td>${f(b.far)}</td><td>${f(b.macro_f1)}</td><td>–</td></tr>`).join('') +
-  `<tr><td>Published random forest, same data [Ajayi et al. 2026]</td><td>${R.published_auroc}</td><td>0.540</td><td>0.701</td><td>≈0.55</td><td>–</td><td>–</td></tr>`;
+const T = DMS.t, N = DMS.num;
+function render() {
+  const a = R.d01.adaptive, s = R.d01.static;
+  const tiles = [
+    [N(a.auroc, 3), 't_auroc_l', T('t_auroc_c', {s: N(s.auroc, 3), p: N(+R.published_auroc, 3)})],
+    [N(a.recall, 2), 't_recall_l', T('t_recall_c', {x: N(a.far, 2)})],
+    [N(a.alarm_far, 2), 't_siren_l', T('t_siren_c', {x: N(a.alarm_precision, 2)})],
+    [N(R.eye075.adaptive, 3), 't_eyes_l', T('t_eyes_c', {x: N(R.eye075.static, 3)})],
+    [N(R.us_per_frame, 0) + ` <small style="font-size:14px;font-weight:500">${T('us')}</small>`, 't_cpu_l', T('t_cpu_c')],
+  ];
+  document.getElementById('stats').innerHTML = tiles.map(([v, l, c]) => `<div class="stat"><div class="v num">${v}</div><div class="l">${T(l)}</div><div class="c">${c}</div></div>`).join('');
+  const rows = [['row_adaptive', R.d01.adaptive], ['row_off', R.d01.adapt_off], ['row_static', R.d01.static]];
+  const cell = (x, d = 3) => `<td>${x == null ? '–' : N(x, d)}</td>`;
+  document.getElementById('restable').innerHTML =
+    '<tr>' + ['th_system', 'th_auroc', 'th_worst', 'th_recall', 'th_far', 'th_f1', 'th_alarm_far'].map(k => `<th>${T(k)}</th>`).join('') + '</tr>' +
+    rows.map(([k, m], i) => `<tr class="${i === 0 ? 'hl' : ''}"><td>${T(k)}</td>${cell(m.auroc)}${cell(m.worst)}${cell(m.recall)}${cell(m.far)}${cell(m.macro_f1)}${cell(m.alarm_far)}</tr>`).join('') +
+    R.baselines.map(b => `<tr><td>${T('row_' + b.name)}</td>${cell(b.auroc)}${cell(b.worst)}${cell(b.recall)}${cell(b.far)}${cell(b.macro_f1)}<td>–</td></tr>`).join('') +
+    `<tr><td>${T('row_published')}</td>${cell(0.626)}${cell(0.540)}${cell(0.701)}<td>≈${N(0.55, 2)}</td><td>–</td><td>–</td></tr>`;
+}
+render();
+window.addEventListener('dms-lang', render);
 </script>
 </body>
 </html>

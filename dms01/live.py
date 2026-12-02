@@ -13,6 +13,7 @@ new since the previous update:
 
 For comparison every new frame is also scored with adaptation switched off.
 """
+import dataclasses
 import threading
 import time
 
@@ -44,7 +45,9 @@ class LiveSession:
             self.t, self.e = [], []
             self.t0 = self.next_g = None
             self.g_t, self.g_e = [], []
-            self.cal = CalibratorState(self.sys.prior, self.sys.cal_params)
+            # one webcam session = one person: the "reset session" button is the driver change, so the
+            # automatic switch detector is off here (head pose / acted narrowing looked like a new driver)
+            self.cal = CalibratorState(self.sys.prior, dataclasses.replace(self.sys.cal_params, detect_switch=False))
             self.cal_cols = {k: [] for k in CAL_COLS}
             self.events, self.rows = [], None
             self.done = 0
@@ -155,6 +158,7 @@ class LiveSession:
             microsleep=int(last.get('microsleep', 0)) and not int(last.get('sustained_narrow', 0)),
             sustained_narrow=int(last.get('sustained_narrow', 0)), infer_ms=round(ms, 1), frames_scored=int(k),
             alarm_reason=self._reason(last),
+            tau_on=round(float(self.sys.decision.tau_on), 3), ev_open=round(float(self.sys.decision.ev_open), 3),
             history_s=round(min(len(self.g_t), 1800) / FPS, 1), blinks_seen=int(H.nb),
             learned=dict(n_frames=int(H.n), minutes=round(H.n / FPS / 60, 2),
                          prior_b=round(S.prior.mu_b, 4), prior_sd=round(S.prior.sd_b, 4), prior_c=round(S.prior.mu_c, 4),

@@ -26,11 +26,48 @@ def ema(p, sid, alpha):
     return out
 
 
+def state_filter(p, sid, prior, stay0, stay1, kappa):
+    """Causal two-state (alert / drowsy) Bayesian filter over the per-frame probability.
+
+    Drowsiness is a slowly changing state: each frame's probability is treated as
+    tempered evidence (``kappa`` < 1 because neighbouring frames share their feature
+    windows) and combined with the belief carried over from the previous frame
+    through a sticky transition (``stay0`` / ``stay1`` = probability of remaining
+    alert / drowsy from one frame to the next)."""
+    p = np.clip(np.asarray(p, float), 1e-3, 1 - 1e-3)
+    prior_odds = prior / (1 - prior)
+    out = np.empty(len(p))
+    prev_sid, post = None, prior
+    for i in range(len(p)):
+        if sid[i] != prev_sid:
+            prev_sid, post = sid[i], prior
+        pri = post * stay1 + (1 - post) * (1 - stay0)
+        lr = ((p[i] / (1 - p[i])) / prior_odds) ** kappa
+        post = pri * lr / (pri * lr + (1 - pri))
+        out[i] = post
+    return out
+
+
+def _segment_frames(y, sid, label):
+    """Mean length (frames) of contiguous runs of ``label`` within streams."""
+    lens, run, prev = [], 0, None
+    for v, s in zip(y, sid):
+        if s != prev or v != label:
+            if run:
+                lens.append(run)
+            run, prev = 0, s
+        if v == label:
+            run += 1
+    if run:
+        lens.append(run)
+    return float(np.mean(lens)) if lens else 900.0
+
+
 @dataclass
 class DecisionParams:
     alpha: float = 1 / 15          # EMA smoothing (~0.5 s)
     tau_on: float = 0.5
-    hyst: float = 0.1
+    hyst: float = 0.05              # warnings switch off soon after the risk falls
     min_dur: int = 15               # frames above tau_on before ALARM (0.5 s)
     tau_safe: float = 0.9           # static-anchor safety floor
     q_lo: float = 0.0               # conformal thresholds (fitted)
@@ -47,17 +84,50 @@ class DecisionParams:
     micro_frames: int = 45          # ... for >= 1.5 s raises an ALARM on its own
     narrow_rel: float = 0.65        # sustained narrowing: 2 s median opening <= 65% of the open level ...
     narrow_frames: int = 150        # ... for >= 5 s raises an ALARM on its own (PERCLOS-style)
+    # drowsiness state filter (fitted on training drivers) and operating point
+    use_filter: bool = False        # tested: did not reduce false alarms at equal recall, worse Brier
+    f_prior: float = 0.5
+    f_stay0: float = 0.999
+    f_stay1: float = 0.999
+    f_kappa: float = 0.1
+    min_recall: float = 0.92        # operating point: fewest false alarms with recall >= this (training drivers)
 
 
-def fit_decision(oof, far_safe=0.05, alpha_conf=0.1):
+def smooth(p, sid, P):
+    if P.use_filter:
+        return state_filter(p, sid, P.f_prior, P.f_stay0, P.f_stay1, P.f_kappa)
+    return ema(p, sid, P.alpha)
+
+
+def fit_decision(oof, far_safe=0.05, alpha_conf=0.1, use_filter=False):
     """Choose thresholds on inner out-of-fold predictions (training drivers only)."""
-    P = DecisionParams()
+    P = DecisionParams(use_filter=use_filter)
     m = oof.label.notna().to_numpy()
     y = oof.label.to_numpy()[m].astype(int)
-    ps = ema(oof.p.to_numpy(), oof.sid.to_numpy(), P.alpha)[m]
-    grid = np.linspace(0.2, 0.8, 25)
-    f1 = [f1_score(y, (ps >= t).astype(int), average='macro') for t in grid]
-    P.tau_on = float(grid[int(np.argmax(f1))])
+    sid = oof.sid.to_numpy()
+    if use_filter:
+        yl, sl = oof.label.to_numpy()[m], sid[m]
+        # how long alert / drowsy states last; capped at 30 s so the filter stays responsive
+        d0 = min(_segment_frames(yl, sl, 0), 900.0)
+        d1 = min(_segment_frames(yl, sl, 1), 900.0)
+        P.f_stay0, P.f_stay1 = 1 - 1 / d0, 1 - 1 / d1
+        P.f_prior = float(np.clip(y.mean(), 0.05, 0.95))
+        best = None
+        for kap in (1 / 60, 1 / 30, 1 / 15, 1 / 8, 1 / 4):     # evidence weight: best probability calibration
+            q = state_filter(oof.p.to_numpy(), sid, P.f_prior, P.f_stay0, P.f_stay1, kap)[m]
+            brier = float(np.mean((q - y) ** 2))
+            if best is None or brier < best[0]:
+                best = (brier, kap)
+        P.f_kappa = best[1]
+    ps = smooth(oof.p.to_numpy(), sid, P)[m]
+    # operating point: the fewest false alarms that still detects >= min_recall of drowsy frames
+    grid = np.linspace(0.1, 0.9, 81)
+    ok = [(t, (ps[y == 0] >= t).mean()) for t in grid if (ps[y == 1] >= t).mean() >= P.min_recall]
+    if ok:
+        P.tau_on = float(min(ok, key=lambda z: z[1])[0])
+    else:
+        f1 = [f1_score(y, (ps >= t).astype(int), average='macro') for t in grid]
+        P.tau_on = float(grid[int(np.argmax(f1))])
     # warm-up: require stronger evidence for an ALARM while the driver is not yet calibrated
     if 'cal_w' in oof:
         w = oof.cal_w.to_numpy()[m]
@@ -96,7 +166,7 @@ def decide(out, P):
     """Adds p_smooth, uncertainty, conf_set, state, alarm to a prediction table."""
     out = out.copy()
     sid = out.sid.to_numpy()
-    ps = ema(out.p.to_numpy(), sid, P.alpha)
+    ps = smooth(out.p.to_numpy(), sid, P)
     out['p_smooth'] = ps
     # alarm with hysteresis + minimum duration (independent of uncertainty)
     alarm = np.zeros(len(out), bool)
@@ -133,7 +203,7 @@ def decide(out, P):
     unc = both | low_q
     state = np.full(len(out), OK, np.int8)
     state[unc] = UNCERTAIN
-    state[unc & (ps >= P.tau_on / 2)] = UNCERTAIN_ALERT
+    state[unc & (ps >= 0.8 * P.tau_on)] = UNCERTAIN_ALERT
     state[ps >= P.tau_on] = UNCERTAIN_ALERT        # elevated risk without eye evidence / during warm-up
     state[out.risk_alarm.to_numpy() == 1] = np.maximum(state[out.risk_alarm.to_numpy() == 1], UNCERTAIN_ALERT)
     state[alarm] = ALARM                    # applied last: never overridden
