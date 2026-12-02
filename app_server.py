@@ -51,12 +51,7 @@ def worker():
                 SESSIONS.pop(sid, None)
                 SEEN.pop(sid, None)
             live = list(SESSIONS.values())
-        for s in live:
-            try:
-                s.infer()
-            except Exception as e:  # one bad session must not stop the others
-                print('inference error:', repr(e))
-        time.sleep(max(0.05, 1.0 - (time.time() - t)))   # score once per second
+        time.sleep(5.0)          # only drops idle sessions; scoring happens on each request (see do_POST)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -107,7 +102,14 @@ class Handler(SimpleHTTPRequestHandler):
             samples = body.get('samples', [])
             if isinstance(samples, list):
                 s.add([x for x in samples[:2000] if isinstance(x, dict) and 't' in x])
-            return self._json(s.state)
+            try:
+                # score the new samples now and answer with the fresh state: the browser posts every 0.5 s, and a
+                # background loop once per second made the shown state up to ~1.5 s late (live test: microsleep sirens)
+                state = s.infer()
+            except Exception as e:  # one bad session must not stop the others
+                print('inference error:', repr(e))
+                state = s.state
+            return self._json(state)
         if self.path == '/api/reset':
             s = get_session(sid)
             if s is None:

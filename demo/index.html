@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n-title="nav_overview">Overview</title>
-<link rel="stylesheet" href="assets/app.css?v=20261202b">
+<link rel="stylesheet" href="assets/app.css?v=20261202e">
 <style>
 .hero { max-width: 900px; margin: 18px 0 22px; }
 .abstract { font-family: var(--serif); font-size: 17px; line-height: 1.75; }
@@ -21,8 +21,8 @@ ol.lim { padding-inline-start: 20px; font-size: 14px; margin: 0; } ol.lim li { m
 </style>
 </head>
 <body>
-<script src="assets/i18n.js?v=20261202b"></script>
-<script src="assets/app.js?v=20261202b"></script>
+<script src="assets/i18n.js?v=20261202e"></script>
+<script src="assets/app.js?v=20261202e"></script>
 <script>DMS.nav('index.html');</script>
 <main class="page">
   <div class="hero">
@@ -72,7 +72,7 @@ ol.lim { padding-inline-start: 20px; font-size: 14px; margin: 0; } ol.lim li { m
 </main>
 <footer><div class="in" data-i18n="footer_main"></div></footer>
 <script>
-const R = {"d01": {"adapt_off": {"auroc": 0.8180444310667648, "recall": 0.9822460027222122, "far": 0.7276544823685135, "macro_f1": 0.5616849942923805, "alarm_far": 0.14032911898975894, "alarm_precision": 0.6583411421320211, "worst": 0.75294635191542}, "adaptive": {"auroc": 0.8404689439681792, "recall": 0.9746176788854801, "far": 0.6359433256016482, "macro_f1": 0.6320574292830053, "alarm_far": 0.13346554931820886, "alarm_precision": 0.6751910872178447, "worst": 0.7861725843418887}, "static": {"auroc": 0.8060433931585183, "recall": 0.9755997261732559, "far": 0.6779982284205458, "macro_f1": 0.6110348380817311, "alarm_far": 0.1434288208180366, "alarm_precision": 0.6755393819447955, "worst": 0.7168282925300841}}, "eye075": {"adapt_off": 0.6977469432765601, "adaptive": 0.7128045665551612, "static": 0.6404673593009533}, "baselines": [{"name": "EAR threshold", "auroc": 0.6155219613301495, "worst": 0.5564406689447535, "recall": 0.6642464306517781, "far": 0.5002453746453769, "macro_f1": 0.5585329991765318}, {"name": "PERCLOS 30 s", "auroc": 0.505581453611049, "worst": 0.4019002449647623, "recall": 0.7210253129493045, "far": 0.6436142725694428, "macro_f1": 0.5104709667879498}], "published_auroc": "0.626", "us_per_frame": 155};
+const R = {"d01": {"adapt_off": {"auroc": 0.8180444310667648, "recall": 0.9352728661903126, "far": 0.4047993514989423, "macro_f1": 0.7641636505777728, "alarm_far": 0.12072587005578964, "alarm_precision": 0.7019995285281119, "worst": 0.75294635191542}, "adaptive": {"auroc": 0.8404689439681792, "recall": 0.9251431190361418, "far": 0.38394597171936923, "macro_f1": 0.7691917998037854, "alarm_far": 0.1101458231634166, "alarm_precision": 0.721754305520781, "worst": 0.7861725843418887}, "static": {"auroc": 0.8060433931585183, "recall": 0.9051378384003109, "far": 0.39707247653579664, "macro_f1": 0.7525474619036114, "alarm_far": 0.10317998370100637, "alarm_precision": 0.7223837605679722, "worst": 0.7168282925300841}}, "eye075": {"adapt_off": 0.6977469432765601, "adaptive": 0.7128045665551612, "static": 0.6404673593009533}, "baselines": [{"name": "EAR threshold", "auroc": 0.6155219613301495, "worst": 0.5564406689447535, "recall": 0.6642464306517781, "far": 0.5002453746453769, "macro_f1": 0.5585329991765318}, {"name": "PERCLOS 30 s", "auroc": 0.505581453611049, "worst": 0.4019002449647623, "recall": 0.7210253129493045, "far": 0.6436142725694428, "macro_f1": 0.5104709667879498}], "published_auroc": "0.626", "us_per_frame": 114};
 const T = DMS.t, N = DMS.num;
 function render() {
   const a = R.d01.adaptive, s = R.d01.static;

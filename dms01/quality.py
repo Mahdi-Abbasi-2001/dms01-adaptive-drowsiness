@@ -24,8 +24,6 @@ def clean(df):
     df['ear_c'] = held.groupby(df.sid, sort=False).ffill()
     # streams that start invalid: back-fill is not causal, so use a neutral value
     df['ear_c'] = df.ear_c.fillna(0.27)
-    # causal 3-frame median: removes single-frame landmark jitter, keeps blinks (3-6 frames)
-    df['ear_c'] = df.groupby('sid', sort=False).ear_c.transform(lambda x: x.rolling(3, min_periods=1).median())
     df['q'] = df.groupby('sid', sort=False).valid.transform(
         lambda s: s.rolling(Q_WIN, min_periods=1).mean())
     # frames since last valid observation (gap length so far)

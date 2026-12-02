@@ -12,3 +12,7 @@ results/full/*.pkl
 .claude/
 __pycache__/
 *.pyc
+!results/webcam/
+.deploy_v1/
+*.log
+/data

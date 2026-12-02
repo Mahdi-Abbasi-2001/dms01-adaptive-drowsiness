@@ -1,6 +1,6 @@
 # DMS-01: adaptive, self-calibrating drowsiness detection from eye aspect ratio
 
-Kerman Motor AI challenge, DMS-01. A label-free, safety-guarded self-calibrating drowsiness monitor
+Kerman Motor AI challenge, DMS-01 · Team Momentum (Mahdi Abbasi, Kimiya Yousefi). A label-free, safety-guarded self-calibrating drowsiness monitor
 that runs on a CPU, using only the eye aspect ratio (EAR) stream.
 
 ## Requirements
@@ -14,7 +14,9 @@ python3 run_eval.py --k 3 --pair-k 3   # full evaluation, D01-D12 + driver pairs
 python3 run_eval.py --quick            # fast check with k=1, no pair scenarios (~5 min)
 python3 train.py --k 3                 # deployable model trained on all drivers -> models/
 python3 make_demo.py --results results/full --step 5          # web app pages -> demo/index.html, demo/replay.html
-python3 report/figures.py results/full && python3 report/build_report.py results/full   # report figures + Word/PDF
+python3 report/figures.py results/full && python3 report/build_report.py results/full   # report figures + Word/PDF (English + Persian)
+python3 docs/build_docs.py             # technical documentation, paper, business plan (English + Persian, Word + PDF)
+python3 eval_webcam.py data/webcam/*.csv   # real-world benchmark on recorded webcam sessions
 python3 app_server.py                  # web app -> http://localhost:8800/
 ```
 
@@ -26,7 +28,11 @@ Three pages share one design (light and dark):
 - **Live test** (`/live.html`): your webcam. Face landmarks run in the browser with MediaPipe (same eye points and formula as
   the dataset); only EAR numbers reach the server, never video. The server runs the trained system incrementally (about
   0.13 s of CPU per 0.5 s update, results identical to the offline pipeline) and shows what it learned about your eyes, with
-  and without adaptation.
+  and without adaptation. The browser also sends the head pitch: looking down (phone, dashboard) is treated as "eyes not
+  measurable" and shown as a separate LOOKING DOWN warning instead of drowsiness (`dms01/headpose.py`; a live-only quality
+  gate, not part of the benchmarked model). A recorder saves sessions as CSV (numbers only) for `eval_webcam.py`.
+
+All pages are bilingual (Persian default, English) and work on phones. Public deployment: https://drowsiness.mahdidev.ir
 
 All libraries and the face model are bundled in `demo/assets/`, so the app works without internet.
 
@@ -54,6 +60,9 @@ docker run -p 8800:8800 dms01          # then http://localhost:8800/
 | `dms01/pipeline.py` | `DMSSystem`: static anchor + adaptive model, out-of-fold training, Platt calibration |
 | `dms01/decision.py` | Uncertainty, Mondrian conformal sets, two-level warning state machine, eye-evidence rules |
 | `dms01/live.py` | Incremental live inference for one webcam session |
+| `dms01/headpose.py` | Head-pose quality gate for the live test (looking down = not measurable) |
+| `eval_webcam.py` | Real-world benchmark on recorded webcam sessions |
+| `report/`, `docs/` | Generators and outputs: technical report, technical documentation, paper, business plan (en / fa) |
 | `dms01/scenarios.py`, `dms01/augment.py` | Test scenarios D01-D12 and training augmentation |
 | `dms01/evaluate.py` | LODO and leave-two-drivers-out evaluation, metrics |
 | `dms01/web/` | Page templates for the overview and the replay |

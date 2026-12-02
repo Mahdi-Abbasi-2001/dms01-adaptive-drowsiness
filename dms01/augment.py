@@ -65,22 +65,6 @@ def drop(s, frac, rng, burst_frac=0.5, suffix=None):
     return out
 
 
-def webcam_like(s, rng, suffix=None):
-    """Mimic a laptop webcam: a lower, varying frame rate resampled to 30 fps with
-    sample-and-hold (as the live server does) and a slow camera-angle drift of the EAR level."""
-    out = s.copy()
-    e = out.ear.to_numpy().copy()
-    n = len(e)
-    fps = rng.uniform(15, 28)
-    src = np.minimum(np.round(np.arange(n) * fps / 30) * 30 / fps, n - 1).astype(int)   # frames the camera delivered
-    e = e[src]
-    period = rng.uniform(60, 240) * 30
-    e = e * (1 + rng.uniform(0.02, 0.06) * np.sin(2 * np.pi * np.arange(n) / period + rng.uniform(0, 6.28)))
-    out['ear'] = e
-    out['sid'] = s.sid.iloc[0] + (suffix or '_web')
-    return out
-
-
 def training_augment(streams, rng):
     """Original streams + start-drowsy crops + a rescaled copy + a corrupted copy (scale, noise, gaps)."""
     out = []
@@ -100,8 +84,6 @@ def training_augment(streams, rng):
         fr = rng.uniform(0, 0.3)
         if fr > 0.02:
             a = drop(a, fr, rng)
-        if rng.random() < 0.5:
-            a = webcam_like(a, rng)
         a['sid'] = s.sid.iloc[0] + '_aug'
         out.append(a)
     return pd.concat(out, ignore_index=True)

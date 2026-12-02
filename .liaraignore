@@ -10,3 +10,6 @@ competition-booklet.pdf
 .git/
 **/__pycache__/
 dev_*.py
+models/dms01_system_v1_orig.pkl
+*.log
+docs/

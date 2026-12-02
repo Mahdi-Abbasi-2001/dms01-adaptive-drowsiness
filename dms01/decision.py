@@ -26,48 +26,14 @@ def ema(p, sid, alpha):
     return out
 
 
-def state_filter(p, sid, prior, stay0, stay1, kappa):
-    """Causal two-state (alert / drowsy) Bayesian filter over the per-frame probability.
-
-    Drowsiness is a slowly changing state: each frame's probability is treated as
-    tempered evidence (``kappa`` < 1 because neighbouring frames share their feature
-    windows) and combined with the belief carried over from the previous frame
-    through a sticky transition (``stay0`` / ``stay1`` = probability of remaining
-    alert / drowsy from one frame to the next)."""
-    p = np.clip(np.asarray(p, float), 1e-3, 1 - 1e-3)
-    prior_odds = prior / (1 - prior)
-    out = np.empty(len(p))
-    prev_sid, post = None, prior
-    for i in range(len(p)):
-        if sid[i] != prev_sid:
-            prev_sid, post = sid[i], prior
-        pri = post * stay1 + (1 - post) * (1 - stay0)
-        lr = ((p[i] / (1 - p[i])) / prior_odds) ** kappa
-        post = pri * lr / (pri * lr + (1 - pri))
-        out[i] = post
-    return out
-
-
-def _segment_frames(y, sid, label):
-    """Mean length (frames) of contiguous runs of ``label`` within streams."""
-    lens, run, prev = [], 0, None
-    for v, s in zip(y, sid):
-        if s != prev or v != label:
-            if run:
-                lens.append(run)
-            run, prev = 0, s
-        if v == label:
-            run += 1
-    if run:
-        lens.append(run)
-    return float(np.mean(lens)) if lens else 900.0
-
-
 @dataclass
 class DecisionParams:
     alpha: float = 1 / 15          # EMA smoothing (~0.5 s)
     tau_on: float = 0.5
-    hyst: float = 0.05              # warnings switch off soon after the risk falls
+    hyst: float = 0.05              # warnings switch off soon after the risk falls (0.1 held them on for minutes)
+    max_far: float = 0.30           # operating point: false-alarm budget. The threshold detects as many drowsy frames
+                                    # as possible while warning on at most this share of alert frames of the training
+                                    # drivers (out-of-fold). A product requirement, set after live webcam tests.
     min_dur: int = 15               # frames above tau_on before ALARM (0.5 s)
     tau_safe: float = 0.9           # static-anchor safety floor
     q_lo: float = 0.0               # conformal thresholds (fitted)
@@ -78,53 +44,33 @@ class DecisionParams:
     eye_gate: bool = True
     ev_open: float = 0.80           # 2 s median opening <= 80% of the driver's open level (relaxed gaze sits at ~85-92%)
     ev_closed_rel: float = 0.70     # a frame counts as 'closed' below 70% of the open level
-    ev_closed_frac: float = 0.10    # >= 10% closed frames in the last 3 s
+    ev_closed_frac: float = 0.05    # >= 5% of the last 3 s in long closures (see ev_long)
+    ev_long: int = 12               # a closed frame counts only once its closure has lasted 0.4 s: normal blinks
+                                    # (0.1-0.4 s) never count (webcam test: deep normal blinks raised sirens)
+    unc_alert: float = 1.0          # an UNCERTAIN frame becomes a warning only if its risk is >= this share of tau_on:
+                                    # uncertainty is reported as its own state, never suppresses and never invents a warning
+                                    # (was 0.5: an alert face at risk ~0.57 was warned ~95% of the time)
     ev_hold: int = 60               # evidence persists 2 s (blinks do not flicker the alarm)
     micro_rel: float = 0.55         # microsleep: continuously below 55% of the open level ...
     micro_frames: int = 45          # ... for >= 1.5 s raises an ALARM on its own
+    micro_gap: int = 4              # a closure is not broken by up to this many open-looking frames (landmark jitter)
     narrow_rel: float = 0.65        # sustained narrowing: 2 s median opening <= 65% of the open level ...
     narrow_frames: int = 150        # ... for >= 5 s raises an ALARM on its own (PERCLOS-style)
-    # drowsiness state filter (fitted on training drivers) and operating point
-    use_filter: bool = False        # tested: did not reduce false alarms at equal recall, worse Brier
-    f_prior: float = 0.5
-    f_stay0: float = 0.999
-    f_stay1: float = 0.999
-    f_kappa: float = 0.1
-    min_recall: float = 0.92        # operating point: fewest false alarms with recall >= this (training drivers)
 
 
-def smooth(p, sid, P):
-    if P.use_filter:
-        return state_filter(p, sid, P.f_prior, P.f_stay0, P.f_stay1, P.f_kappa)
-    return ema(p, sid, P.alpha)
-
-
-def fit_decision(oof, far_safe=0.05, alpha_conf=0.1, use_filter=False):
+def fit_decision(oof, far_safe=0.05, alpha_conf=0.1):
     """Choose thresholds on inner out-of-fold predictions (training drivers only)."""
-    P = DecisionParams(use_filter=use_filter)
+    P = DecisionParams()
     m = oof.label.notna().to_numpy()
     y = oof.label.to_numpy()[m].astype(int)
-    sid = oof.sid.to_numpy()
-    if use_filter:
-        yl, sl = oof.label.to_numpy()[m], sid[m]
-        # how long alert / drowsy states last; capped at 30 s so the filter stays responsive
-        d0 = min(_segment_frames(yl, sl, 0), 900.0)
-        d1 = min(_segment_frames(yl, sl, 1), 900.0)
-        P.f_stay0, P.f_stay1 = 1 - 1 / d0, 1 - 1 / d1
-        P.f_prior = float(np.clip(y.mean(), 0.05, 0.95))
-        best = None
-        for kap in (1 / 60, 1 / 30, 1 / 15, 1 / 8, 1 / 4):     # evidence weight: best probability calibration
-            q = state_filter(oof.p.to_numpy(), sid, P.f_prior, P.f_stay0, P.f_stay1, kap)[m]
-            brier = float(np.mean((q - y) ** 2))
-            if best is None or brier < best[0]:
-                best = (brier, kap)
-        P.f_kappa = best[1]
-    ps = smooth(oof.p.to_numpy(), sid, P)[m]
-    # operating point: the fewest false alarms that still detects >= min_recall of drowsy frames
+    ps = ema(oof.p.to_numpy(), oof.sid.to_numpy(), P.alpha)[m]
+    # operating point: the lowest threshold (most detections) whose false-alarm rate on the training drivers'
+    # out-of-fold predictions stays within the budget max_far. Maximising macro-F1 on data that is 55% drowsy chose a
+    # threshold that an alert webcam user sat above all the time.
     grid = np.linspace(0.1, 0.9, 81)
-    ok = [(t, (ps[y == 0] >= t).mean()) for t in grid if (ps[y == 1] >= t).mean() >= P.min_recall]
+    ok = [t for t in grid if (ps[y == 0] >= t).mean() <= P.max_far]
     if ok:
-        P.tau_on = float(min(ok, key=lambda z: z[1])[0])
+        P.tau_on = float(min(ok))
     else:
         f1 = [f1_score(y, (ps >= t).astype(int), average='macro') for t in grid]
         P.tau_on = float(grid[int(np.argmax(f1))])
@@ -143,19 +89,42 @@ def fit_decision(oof, far_safe=0.05, alpha_conf=0.1, use_filter=False):
     return P
 
 
+def _tolerant_run(flag, sid, gap):
+    """Length of the current run of True per frame; up to `gap` consecutive False frames do not end the run."""
+    run = np.zeros(len(flag), int)
+    cur, miss, prev = 0, 0, None
+    for i in range(len(flag)):
+        if sid[i] != prev:
+            cur, miss, prev = 0, 0, sid[i]
+        if flag[i]:
+            cur, miss = cur + 1 + miss, 0      # the tolerated gap counts as part of the closure
+        elif cur and miss < gap:
+            miss += 1
+        else:
+            cur, miss = 0, 0
+        run[i] = cur                           # stays on through a tolerated gap
+    return run
+
+
 def eye_evidence(out, P):
     """Causal eye evidence per frame: (evidence flag, microsleep flag, 2 s openness, 3 s closed fraction)."""
     rel = (out.ear_c / out.cal_b.clip(lower=0.05)).astype(float)
     g = rel.groupby(out.sid, sort=False)
     open_med = g.transform(lambda x: x.rolling(60, min_periods=10).median()).fillna(1.0)
-    closed = (rel < P.ev_closed_rel).astype(float)
+    closed = (rel < P.ev_closed_rel)
+    if getattr(P, 'ev_long', 0):
+        # only closures longer than a normal blink (0.1-0.4 s) are evidence: count frames once a closure has lasted ev_long
+        cblk = (~closed).groupby(out.sid, sort=False).cumsum()
+        closed = closed.astype(int).groupby([out.sid, cblk], sort=False).cumsum() >= P.ev_long
+    closed = closed.astype(float)
     closed_frac = closed.groupby(out.sid, sort=False).transform(lambda x: x.rolling(90, min_periods=10).mean()).fillna(0)
     ev = ((open_med <= P.ev_open) | (closed_frac >= P.ev_closed_frac)).astype(float)
     ev = ev.groupby(out.sid, sort=False).transform(lambda x: x.rolling(P.ev_hold, min_periods=1).max()) > 0
-    deep = (rel < P.micro_rel) & (out.valid == 1)
-    blk = (~deep).groupby(out.sid, sort=False).cumsum()
-    run = deep.astype(int).groupby([out.sid, blk], sort=False).cumsum()
-    micro = run >= P.micro_frames
+    # closed frames: below micro_rel of the open level, including raw EAR ~0 (fully closed eyes read as 0.00-0.02, which
+    # the input check flags as invalid; webcam test: a 4 s microsleep was missed because those frames reset the count)
+    raw = out.ear.to_numpy(float) if 'ear' in out else np.full(len(out), np.nan)
+    deep = ((rel < P.micro_rel) & (out.valid == 1)) | pd.Series((raw >= 0) & (raw < P.micro_rel * out.cal_b.to_numpy()), index=out.index)
+    micro = pd.Series(_tolerant_run(deep.to_numpy(), out.sid.to_numpy(), getattr(P, 'micro_gap', 0)) >= P.micro_frames, index=out.index)
     nar = (open_med <= P.narrow_rel)
     nblk = (~nar).groupby(out.sid, sort=False).cumsum()
     narrow = nar.astype(int).groupby([out.sid, nblk], sort=False).cumsum() >= P.narrow_frames
@@ -166,7 +135,7 @@ def decide(out, P):
     """Adds p_smooth, uncertainty, conf_set, state, alarm to a prediction table."""
     out = out.copy()
     sid = out.sid.to_numpy()
-    ps = smooth(out.p.to_numpy(), sid, P)
+    ps = ema(out.p.to_numpy(), sid, P.alpha)
     out['p_smooth'] = ps
     # alarm with hysteresis + minimum duration (independent of uncertainty)
     alarm = np.zeros(len(out), bool)
@@ -203,7 +172,7 @@ def decide(out, P):
     unc = both | low_q
     state = np.full(len(out), OK, np.int8)
     state[unc] = UNCERTAIN
-    state[unc & (ps >= 0.8 * P.tau_on)] = UNCERTAIN_ALERT
+    state[unc & (ps >= getattr(P, 'unc_alert', 0.5) * P.tau_on)] = UNCERTAIN_ALERT
     state[ps >= P.tau_on] = UNCERTAIN_ALERT        # elevated risk without eye evidence / during warm-up
     state[out.risk_alarm.to_numpy() == 1] = np.maximum(state[out.risk_alarm.to_numpy() == 1], UNCERTAIN_ALERT)
     state[alarm] = ALARM                    # applied last: never overridden

@@ -56,9 +56,8 @@ def score_rows(outs, base):
     for name, o in outs.items():
         m = o.label.notna().to_numpy()
         # official Warning Status = level-1 warning (CHECK DRIVER or ALARM); level 2 = eye-confirmed ALARM
-        # the system's drowsiness probability is the filtered one (p_smooth)
-        r = dict(base, system=name, **frame_metrics(o.label[m], o.p_smooth[m], o.warn[m]))
-        r.update({f'alarm_{k}': v for k, v in frame_metrics(o.label[m], o.p_smooth[m], o.alarm[m]).items()
+        r = dict(base, system=name, **frame_metrics(o.label[m], o.p[m], o.warn[m]))
+        r.update({f'alarm_{k}': v for k, v in frame_metrics(o.label[m], o.p[m], o.alarm[m]).items()
                   if k in ('recall', 'far', 'macro_f1', 'precision')})
         st = o.state.to_numpy()
         r['uncertain_frac'] = float(np.isin(st, (UNCERTAIN, UNCERTAIN_ALERT)).mean())

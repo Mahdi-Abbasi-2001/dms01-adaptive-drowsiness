@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from dms01.data import load_streams
-from dms01.evaluate import baselines, run_lodo, run_pairs
+from dms01.evaluate import baselines, measure_adaptation_time, run_lodo, run_pairs
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--k', type=int, default=5)
@@ -37,9 +37,6 @@ T.to_csv(OUT / 'timing.csv', index=False)
 with open(OUT / 'preds_lodo.pkl', 'wb') as f:
     pickle.dump(P, f)
 
-from dms01.evaluate import measure_adaptation_time
-json.dump(measure_adaptation_time(S), open(OUT / 'adaptation_time.json', 'w'))
-
 B = baselines(S)
 B.to_csv(OUT / 'baselines.csv', index=False)
 
@@ -51,4 +48,5 @@ if not a.quick:
         pickle.dump(PP, f)
 
 print(f'done in {(time.time()-t0)/60:.1f} min')
+json.dump(measure_adaptation_time(S), open(OUT / 'adaptation_time.json', 'w'))
 json.dump(dict(k=a.k, pair_k=a.pair_k, minutes=(time.time() - t0) / 60), open(OUT / 'run_info.json', 'w'))
