@@ -141,6 +141,31 @@ def build(lang):
           'سنگین، چرت سر) هر دورهٔ خواب‌آلودگی نمایشی آژیر داد و رانندگی عادی هیچ آژیری نداد. آزمون زنده پنج حالت شکست را آشکار کرد '
           'که دادهٔ مرجع نمی‌تواند نشان دهد؛ اصلاح آن‌ها، از جمله دروازهٔ کیفیت وضعیت سر، در بخش ۷ آمده است.')])
 
+    H(x('Beyond the requested deliverables', 'فراتر از تحویلی‌های درخواستی'), 2)
+    Pp(x('This report and the Python source are the deliverables the booklet asks for. We also built the following, and invite the '
+         'judges to look at them; each one supports a claim in this report.',
+         'این گزارش و کد پایتون تحویلی‌هایی هستند که دفترچه خواسته است. موارد زیر را هم ساخته‌ایم و از داوران دعوت می‌کنیم آن‌ها را ببینند؛ '
+         'هر کدام پشتوانهٔ یکی از ادعاهای این گزارش است.'))
+    BL([x('Live web app (Persian and English, works on phones): https://drowsiness.mahdidev.ir — an overview of the results, a frame-by-frame '
+          'replay of drivers the system never saw in training, and a live webcam test where the system learns the visitor\'s eyes in about '
+          'two minutes (only eye measurements leave the browser, no video).',
+          'برنامهٔ وب زنده (فارسی و انگلیسی، سازگار با تلفن همراه): https://drowsiness.mahdidev.ir — نمای کلی نتایج، بازپخش فریم‌به‌فریم '
+          'رانندگانی که سامانه در آموزش ندیده، و آزمون زندهٔ وب‌کم که در آن سامانه چشم‌های بازدیدکننده را در حدود دو دقیقه یاد می‌گیرد (فقط '
+          'اندازه‌گیری چشم از مرورگر خارج می‌شود، نه ویدئو).'),
+        x('Real-world validation: nine scripted webcam driving scenarios (normal driving, mirror checks, talking, phone use, rapid '
+          'blinking, microsleeps, heavy eyelids, nods), with before/after results for every fix (Section 7).',
+          'اعتبارسنجی در دنیای واقعی: نُه سناریوی رانندگی برنامه‌ریزی‌شده با وب‌کم (رانندگی عادی، نگاه به آینه، صحبت، استفاده از گوشی، '
+          'پلک‌زدن سریع، ریزخواب، پلک سنگین، چرت سر) با نتایج پیش و پس از هر اصلاح (بخش ۷).'),
+        x('Head-pose quality gate: separates looking down at a phone (a distraction warning) from closing the eyes (Section 7.3).',
+          'دروازهٔ کیفیت وضعیت سر: نگاه به گوشی (هشدار حواس‌پرتی) را از بستن چشم جدا می‌کند (بخش ۷-۳).'),
+        x('Separate documents, each in Persian and English: technical documentation (architecture, API, deployment, in-vehicle '
+          'installation), a research paper, and a business plan.',
+          'اسناد جداگانه، هر کدام به فارسی و انگلیسی: مستندات فنی (معماری، API، استقرار، نصب در خودرو)، مقالهٔ پژوهشی و طرح کسب‌وکار.'),
+        x('Public repository with the full history: https://github.com/Mahdi-Abbasi-2001/dms01-adaptive-drowsiness',
+          'مخزن عمومی با تاریخچهٔ کامل: https://github.com/Mahdi-Abbasi-2001/dms01-adaptive-drowsiness'),
+        x('A compliance table mapping every booklet requirement, rule, output and metric to this report (Section 10).',
+          'جدول انطباق که هر الزام، قاعده، خروجی و شاخص دفترچه را به بخش مربوط در این گزارش پیوند می‌دهد (بخش ۱۰).')])
+
     # ---------------------------------------------------------------- 1. audit
     H(x('1. Problem understanding and dataset audit', '۱. درک مسئله و ممیزی داده'))
     Pp(x('Before modelling, we audited the reference CSV. What it does and does not contain shapes every design decision that follows.',
@@ -196,13 +221,18 @@ def build(lang):
          'toward the population value until about 5 blinks are seen. An earlier version used the 5th percentile of all frames; a '
          'live webcam test showed that this fails for people who blink rarely (for example while staring at a screen), where '
          'blinks fill less than 5% of the frames. The adaptive model receives EAR/b, the openness (EAR−c)/(b−c) and their temporal '
-         'features, plus b, c and the calibration confidence w = n/(n0+n). The design follows from the audit:',
+         'features, plus b, c and the calibration confidence w = n/(n0+n). It also learns the driver\'s natural blink rate (blinks per '
+         'minute over the frames it has learned from, shrunk toward the population rate during the first minute); the adaptive model '
+         'sees blink rate only relative to that personal rate, and absolute blink counts are left out of it (the frozen anchor keeps '
+         'them). The design follows from the audit:',
          'کالیبراتور هیستوگرامی از EAR معتبر راننده در طول جلسه نگه می‌دارد. سطح پایهٔ چشم باز b صدک ۹۰ آن است. سطح چشم بسته c '
          'میانهٔ کف پلک‌زدن‌های تشخیص‌دادهٔ راننده است (افت به زیر ۷۵٪ از b) که تا دیدن حدود ۵ پلک به سمت مقدار جمعیتی کشیده '
          'می‌شود. نسخهٔ پیشین از صدک ۵ همهٔ فریم‌ها استفاده می‌کرد؛ آزمون زندهٔ وب‌کم نشان داد این روش برای کسانی که کم پلک '
          'می‌زنند (مثلاً هنگام خیره شدن به صفحه) شکست می‌خورد، چون پلک‌ها کمتر از ۵٪ فریم‌ها را پر می‌کنند. مدل تطبیقی EAR/b، '
          'گشودگی (EAR−c)/(b−c) و ویژگی‌های زمانی آن‌ها، به‌علاوهٔ b، c و اطمینان کالیبراسیون w = n/(n0+n) را دریافت می‌کند. '
-         'طراحی از ممیزی داده پیروی می‌کند:'))
+         'کالیبراتور نرخ طبیعی پلک‌زدن راننده را هم یاد می‌گیرد (پلک در دقیقه روی فریم‌هایی که از آن‌ها آموخته، که در دقیقهٔ نخست به سمت '
+         'نرخ جمعیتی کشیده می‌شود)؛ مدل تطبیقی نرخ پلک‌زدن را فقط نسبت به همین نرخ شخصی می‌بیند و شمار مطلق پلک‌ها از ورودی آن حذف '
+         'شده است (مدل لنگر منجمد آن‌ها را نگه می‌دارد). طراحی از ممیزی داده پیروی می‌کند:'))
     BL([x('No alert-start assumption: even drowsy drivers open their eyes fully between closures, so an upper quantile of the whole '
           'history estimates the open-eye level whatever state the session starts in.',
           'بدون فرض شروع هوشیار: حتی رانندهٔ خواب‌آلود بین بسته‌شدن‌ها چشمش را کامل باز می‌کند؛ بنابراین چندک بالای کل تاریخچه '
@@ -553,20 +583,28 @@ def build(lang):
           'flag these segments.',
           'نویز شدید حسگر (σ ≥ 0.04، هم‌اندازهٔ خود دامنهٔ EAR) همهٔ مدل‌ها را تضعیف می‌کند. امتیاز کیفیت و عدم قطعیت این بخش‌ها را '
           'نشانه‌گذاری می‌کنند.'),
-        x('Blink-rate bias. In the acted training data frequent blinking mostly comes from drowsy drivers, so the models raise the risk '
-          'when a real person blinks often with fully open eyes (webcam sessions E1 and N7). The siren is protected because it needs '
-          'visible eye evidence, but the level-1 warning can stay on for up to a minute after a burst of rapid blinking. Removing this '
-          'needs retraining with blink rate relative to the driver\'s own normal, which we did not risk before the deadline.',
-          'سوگیری نرخ پلک‌زدن. در دادهٔ آموزشی نمایشی پلک‌زدن مکرر بیشتر از رانندگان خواب‌آلود می‌آید؛ پس مدل‌ها وقتی فردی واقعی با چشم '
-          'کاملاً باز زیاد پلک می‌زند ریسک را بالا می‌برند (جلسه‌های وب‌کم E1 و N7). آژیر محفوظ است چون به شواهد آشکار چشمی نیاز دارد، '
-          'اما هشدار سطح ۱ ممکن است تا یک دقیقه پس از پلک‌زدن سریع روشن بماند. رفع آن به بازآموزی با نرخ پلک‌زدن نسبت به حالت عادی خود '
-          'راننده نیاز دارد که پیش از مهلت ریسک آن را نپذیرفتیم.'),
-        x('The new operating point trades recall for far fewer false alarms: on new drivers the level-1 recall is 0.925 instead of 0.975, '
-          'while the false-alarm rate falls from 0.636 to 0.384 and macro-F1 rises from 0.632 to 0.769. We chose it because a warning that is '
-          'on most of the time for an alert driver is ignored in practice.',
-          'نقطهٔ کار جدید کمی از نرخ تشخیص را با کاهش زیاد هشدار کاذب معاوضه می‌کند: روی رانندگان جدید نرخ تشخیص سطح ۱ به جای 0.975 '
-          'برابر 0.925 است، در حالی که هشدار کاذب از 0.636 به 0.384 کاهش و Macro-F1 از 0.632 به 0.769 افزایش می‌یابد. آن را برگزیدیم '
-          'چون هشداری که برای رانندهٔ هوشیار بیشتر وقت‌ها روشن است، در عمل نادیده گرفته می‌شود.')])
+        x('Blink-frequency bias. In the acted training data frequent blinking mostly comes from drowsy drivers, so the models raise the '
+          'risk when a real person blinks often with fully open eyes (webcam sessions E1 and N7). The booklet names natural blink rate as '
+          'an individual difference, so we personalised it (Section 2.3): on the benchmark this improved unsafe adaptation and slightly '
+          'improved AUROC and recall, but on the webcam sessions the bias did not change (N7 level-1 share 44% → 45%). It is therefore '
+          'carried by other blink-related features (blink duration, closure fractions over 60 s windows) and by the frozen anchor. The '
+          'siren is protected because it needs visible eye evidence, but the level-1 warning can stay on for up to a minute after a '
+          'burst of rapid blinking. Expressing those features relative to the driver as well, and collecting real (not acted) '
+          'drowsiness data, is the next step.',
+          'سوگیری فراوانی پلک‌زدن. در دادهٔ آموزشی نمایشی پلک‌زدن مکرر بیشتر از رانندگان خواب‌آلود می‌آید؛ پس مدل‌ها وقتی فردی واقعی با '
+          'چشم کاملاً باز زیاد پلک می‌زند ریسک را بالا می‌برند (جلسه‌های وب‌کم E1 و N7). دفترچه نرخ طبیعی پلک‌زدن را تفاوتی فردی می‌داند؛ '
+          'پس آن را شخصی‌سازی کردیم (بخش ۲-۳): روی دادهٔ مرجع تطبیق ناایمن بهتر شد و AUROC و نرخ تشخیص اندکی بالا رفتند، اما در '
+          'جلسه‌های وب‌کم این سوگیری تغییری نکرد (سهم سطح ۱ در N7 از ۴۴٪ به ۴۵٪). پس این سوگیری در ویژگی‌های دیگر مرتبط با پلک (مدت '
+          'پلک‌زدن، سهم بسته بودن در پنجره‌های ۶۰ ثانیه‌ای) و در مدل لنگر منجمد است. آژیر محفوظ است چون به شواهد آشکار چشمی نیاز دارد، '
+          'اما هشدار سطح ۱ ممکن است تا یک دقیقه پس از پلک‌زدن سریع روشن بماند. نسبی کردن این ویژگی‌ها نسبت به خود راننده و گردآوری '
+          'دادهٔ خواب‌آلودگی واقعی (نه نمایشی) گام بعدی است.'),
+        x(f'The new operating point trades recall for far fewer false alarms: on new drivers the level-1 recall is {f(r("adaptive","recall"))} '
+          f'instead of 0.975, while the false-alarm rate falls from 0.636 to {f(r("adaptive","far"))} and macro-F1 rises from 0.632 to '
+          f'{f(r("adaptive","macro_f1"))}. We chose it because a warning that is on most of the time for an alert driver is ignored in practice.',
+          f'نقطهٔ کار جدید کمی از نرخ تشخیص را با کاهش زیاد هشدار کاذب معاوضه می‌کند: روی رانندگان جدید نرخ تشخیص سطح ۱ به جای 0.975 '
+          f'برابر {f(r("adaptive","recall"))} است، در حالی که هشدار کاذب از 0.636 به {f(r("adaptive","far"))} کاهش و Macro-F1 از 0.632 به '
+          f'{f(r("adaptive","macro_f1"))} افزایش می‌یابد. آن را برگزیدیم چون هشداری که برای رانندهٔ هوشیار بیشتر وقت‌ها روشن است، در عمل '
+          'نادیده گرفته می‌شود.')])
 
     # ---------------------------------------------------------------- 7. webcam
     H(x('7. Real-world validation with a webcam', '۷. اعتبارسنجی در دنیای واقعی با وب‌کم'))
@@ -626,6 +664,12 @@ def build(lang):
           'در خودرو سیگنال استارت و صندلی چنین است. این آشکارساز در ارزیابی دادهٔ مرجع (D05) باقی است.'),
         x('Reading a phone produced drowsiness alarms (lowered lids look like half-closed eyes). This led to the head-pose gate (Section 7.3).',
           'خواندن از گوشی آژیر خواب‌آلودگی می‌داد (پلک پایین‌آمده شبیه چشم نیمه‌بسته است). این به دروازهٔ وضعیت سر انجامید (بخش ۷-۳).'),
+        x('Natural blink rate (named in the booklet as an individual difference) is now learned per driver and the adaptive model sees '
+          'blink rate only relative to it (Section 2.3). It improved the benchmark slightly but did not remove the blink-frequency bias '
+          'seen live (Section 6).',
+          'نرخ طبیعی پلک‌زدن (که دفترچه آن را تفاوتی فردی می‌داند) اکنون برای هر راننده آموخته می‌شود و مدل تطبیقی نرخ پلک‌زدن را فقط '
+          'نسبت به آن می‌بیند (بخش ۲-۳). این تغییر دادهٔ مرجع را اندکی بهتر کرد ولی سوگیری فراوانی پلک‌زدن را که در آزمون زنده دیده شد '
+          'حذف نکرد (بخش ۶).'),
         x('Earlier fixes from the same process: closed-eye level from blink bottoms (people who blink rarely), a sustained-narrowing alarm, '
           'and a siren eye-evidence level of 80% of the open level (relaxed gaze sits at 85–92%).',
           'اصلاح‌های پیشین از همین فرایند: سطح چشم بسته از کف پلک‌زدن‌ها (برای افراد کم‌پلک)، آژیر تنگ‌ماندن پایدار و سطح شواهد چشمی '
@@ -710,7 +754,7 @@ def build(lang):
              'می‌کنیم، نه نرخی اعتبارسنجی‌شده.'))
     H(x('7.5 Evaluated but not adopted', '۷-۵ ارزیابی‌شده ولی پذیرفته‌نشده'), 2)
     Pp(x('Before these fixes we also evaluated a second model version (v2: recall-floor operating point, a causal 3-frame median on the '
-         'EAR and "webcam-like" training copies). On new drivers it was slightly worse on the main metrics (AUROC 0.823 vs 0.840) and on '
+         'EAR and "webcam-like" training copies). On new drivers it was slightly worse on the main metrics (AUROC 0.823 vs 0.840 for the system at that time) and on '
          'the first webcam sessions its effect was mixed, so it was not adopted; the decision-rule fixes above addressed the real-world '
          'false alarms directly. Retraining the models to remove the blink-rate bias is the next step (Section 6).',
          'پیش از این اصلاح‌ها نسخهٔ دومی از مدل را هم ارزیابی کردیم (v2: نقطهٔ کار با کف نرخ تشخیص، میانهٔ علّی سه‌فریمی روی EAR و '
@@ -791,6 +835,101 @@ def build(lang):
          'دربارهٔ چشم‌های کاربر چه آموخته است، با و بدون تطبیق. همهٔ کتابخانه‌ها و مدل چهره همراه برنامه‌اند و بدون اینترنت اجرا '
          'می‌شود. رابط کاربری دوزبانه است (پیش‌فرض فارسی، و انگلیسی)، روی تلفن همراه کار می‌کند و در https://drowsiness.mahdidev.ir '
          'مستقر است.'))
+    # ---------------------------------------------------------------- 10. compliance
+    H(x('10. Compliance with the booklet', '۱۰. انطباق با دفترچه'))
+    Pp(x('Every requirement, rule, output and metric of challenge DMS-01 and where this report and the code address it.',
+         'هر الزام، قاعده، خروجی و شاخص چالش DMS-01 و جایی که این گزارش و کد به آن پرداخته‌اند.'))
+    TB([x('Booklet item', 'مورد دفترچه'), x('How it is addressed', 'نحوهٔ پاسخ'), x('Where', 'محل')], [
+        [x('Problem: fixed, shared thresholds fail because of eye size, face shape, natural blink rate and eyelid-closure pattern',
+           'مسئله: آستانه‌های ثابت و یکسان به‌خاطر اندازهٔ چشم، فرم چهره، نرخ طبیعی پلک‌زدن و الگوی بسته شدن پلک شکست می‌خورند'),
+         x('Per-driver open level, closed level (blink bottoms) and natural blink rate, all learned without labels; features relative to them',
+           'سطح باز، سطح بسته (کف پلک‌زدن) و نرخ طبیعی پلک‌زدن هر راننده، همه بدون برچسب آموخته می‌شوند؛ ویژگی‌ها نسبت به آن‌ها'), '2.3, 7.2'],
+        [x('Learn online without prior knowledge of the driver or manual calibration', 'یادگیری برخط بدون شناخت قبلی راننده و بدون کالیبراسیون دستی'),
+         x('Session self-calibration from the first frame; no set-up step', 'خودکالیبراسیون جلسه از نخستین فریم؛ بدون مرحلهٔ تنظیم'), '2.3'],
+        [x('Adaptation must not reduce detection of dangerous states', 'تطبیق نباید توان تشخیص وضعیت خطرناک را کاهش دهد'),
+         x('Frozen models, static safety floor, rollback; unsafe-adaptation measurement', 'مدل‌های منجمد، کف ایمنی ثابت، بازگردانی؛ سنجش تطبیق ناایمن'), '2.4, 5.3'],
+        [x('A) Temporal features of eye behaviour', 'الف) ویژگی‌های زمانی رفتار چشم'), x('Causal multi-scale EAR, blink and closure features', 'ویژگی‌های علّی چندمقیاسی EAR، پلک‌زدن و بسته‌شدن'), '2.2'],
+        [x('B) Initial model for unseen drivers, used as the reference', 'ب) مدل اولیه برای رانندگان ناآشنا به‌عنوان مرجع'),
+         x('Static anchor model; every result is compared with it', 'مدل لنگر ثابت؛ همهٔ نتایج با آن مقایسه می‌شوند'), '2, 5.1, 5.2'],
+        [x('C) Self-calibration: no alert-start assumption; drowsy start, eye size, incomplete/invalid data, gradual change',
+           'پ) خودکالیبراسیون: بدون فرض شروع هوشیار؛ شروع خواب‌آلود، اندازهٔ چشم، دادهٔ ناقص و نامعتبر، تغییر تدریجی'),
+         x('Whole-history quantiles; scenarios D02, D03 (eye size, drift), D08', 'چندک‌های کل تاریخچه؛ سناریوهای D02، D03 (اندازهٔ چشم، رانش)، D08'), '2.3, 5.2'],
+        [x('D) Continual learning without labels: what to learn, when to limit or stop', 'ت) یادگیری مستمر بدون برچسب: چه چیزی آموخته شود، کی محدود یا متوقف شود'),
+         x('Adaptation status ACTIVE / LIMITED / FROZEN / RESET / OFF; learning only from valid, good-quality frames', 'وضعیت تطبیق فعال / محدود / متوقف / بازنشانی / خاموش؛ یادگیری فقط از فریم‌های معتبر و باکیفیت'), '2.4, 10.1'],
+        [x('D) Learning new drivers; distribution shift', 'ت) یادگیری رانندگان جدید؛ تغییر توزیع'), x('D01; driver-switch soft reset and profile bank; D05', 'D01؛ بازنشانی نرم و بانک پروفایل؛ D05'), '2.4, 5.4'],
+        [x('D) Concept drift', 'ت) رانش مفهوم'), x('Handled by design: the feature-to-state mapping is frozen and guarded (Section 10.1)', 'با طراحی: نگاشت ویژگی به وضعیت منجمد و محافظت‌شده است (بخش ۱۰-۱)'), '10.1'],
+        [x('D) Do not learn dangerous behaviour as normal', 'ت) رفتار خطرناک را عادی نیاموزد'), x('Slow whole-history estimates, rollback; D04 unsafe adaptation', 'برآوردهای کند کل تاریخچه، بازگردانی؛ تطبیق ناایمن D04'), '2.3, 2.4, 5.3'],
+        [x('D) Catastrophic forgetting', 'ت) فراموشی فاجعه‌بار'), x('Profile bank restores a returning driver; D06 forgetting measure', 'بانک پروفایل رانندهٔ بازگشته را بازیابی می‌کند؛ معیار فراموشی D06'), '2.4, 5.4'],
+        [x('D) Updates under uncertainty; rollback after unsuitable adaptation', 'ت) به‌روزرسانی در عدم قطعیت؛ بازگشت پس از تطبیق نامناسب'),
+         x('Quality-gated learning, freeze after rollback (Section 10.1); rollback to snapshots', 'یادگیری مشروط به کیفیت، توقف پس از بازگردانی (بخش ۱۰-۱)؛ بازگردانی به نسخه‌های قبلی'), '2.4, 10.1'],
+        [x('E) State confidence; declare uncertain; never use it to dodge detection', 'ث) اعلام اطمینان؛ اعلام نامطمئن؛ نه برای فرار از تشخیص'),
+         x('Uncertainty output and UNCERTAIN state; never suppresses a warning (0 suppressed frames; selftest)', 'خروجی عدم قطعیت و وضعیت نامطمئن؛ هرگز هشدار را سرکوب نمی‌کند (۰ فریم سرکوب‌شده؛ selftest)'), '2.5, 5.3'],
+        [x('F) Prototype: replay with EAR, probability, state, uncertainty, adaptive parameters, learning status, warning history',
+           'ج) نمونهٔ اولیه: بازپخش با EAR، احتمال، وضعیت، عدم قطعیت، پارامترهای تطبیقی، وضعیت یادگیری، تاریخچهٔ هشدار'),
+         x('Dataset replay page shows all seven; plus a live webcam page', 'صفحهٔ بازپخش هر هفت مورد را نشان می‌دهد؛ به‌علاوهٔ صفحهٔ زندهٔ وب‌کم'), '9'],
+        [x('Outputs: probability, uncertainty, adaptation status, warning status, calibration parameters', 'خروجی‌ها: احتمال، عدم قطعیت، وضعیت تطبیق، وضعیت هشدار، پارامترهای کالیبراسیون'),
+         x('All five per frame', 'هر پنج مورد برای هر فریم'), '2.5'],
+        [x('Test scenarios D01–D12', 'سناریوهای آزمون D01 تا D12'), x('All twelve, from held-out drivers only', 'هر دوازده، فقط از رانندگان کنارگذاشته'), '4, 5'],
+        [x('Rule 1: use the reference dataset', 'قاعدهٔ ۱: استفاده از دادهٔ مرجع'), x('All training and benchmark results use it only', 'همهٔ آموزش و نتایج ارزیابی فقط از آن است'), '1'],
+        [x('Rule 2: a fixed EAR threshold alone is not acceptable', 'قاعدهٔ ۲: آستانهٔ ثابت EAR به‌تنهایی پذیرفته نیست'), x('Learned models with self-calibration; fixed threshold only as a baseline', 'مدل‌های آموخته با خودکالیبراسیون؛ آستانهٔ ثابت فقط به‌عنوان مبنا'), '2, 5.1'],
+        [x('Rule 3: no manual calibration per driver', 'قاعدهٔ ۳: بدون کالیبراسیون دستی'), x('None', 'هیچ'), '2.3'],
+        [x('Rule 4: no test labels in online adaptation', 'قاعدهٔ ۴: بدون برچسب آزمون در تطبیق برخط'), x('Labels never reach the calibrator or the models at run time (selftest)', 'برچسب هرگز در زمان اجرا به کالیبراتور یا مدل نمی‌رسد (selftest)'), '1, 2'],
+        [x('Rule 5: preprocessing and normalisation from training data or allowed past observations', 'قاعدهٔ ۵: پیش‌پردازش و نرمال‌سازی از دادهٔ آموزشی یا مشاهدات مجاز گذشته'),
+         x('All fitted on training drivers (inner out-of-fold) or the driver\'s own past frames; one disclosure (Section 10.3)', 'همه روی رانندگان آموزشی (خارج از فولد درونی) یا فریم‌های گذشتهٔ خود راننده برازش می‌شوند؛ یک افشا (بخش ۱۰-۳)'), '2, 10.3'],
+        [x('Rule 6: fewer false alarms must not unduly increase missed dangerous states', 'قاعدهٔ ۶: کاهش هشدار کاذب نباید عدم تشخیص را به‌طور نامطلوب افزایش دهد'),
+         x('Argued with numbers in Section 10.2', 'با اعداد در بخش ۱۰-۲ استدلال شده است'), '10.2'],
+        [x('Rule 7: compare the adaptive model with a static, non-adaptive one', 'قاعدهٔ ۷: مقایسهٔ مدل تطبیقی با مدل ثابت غیرتطبیقی'), x('Static anchor and adaptation-off (D11) in every table', 'لنگر ثابت و تطبیق خاموش (D11) در همهٔ جدول‌ها'), '5'],
+        [x('14 evaluation metrics (four main)', '۱۴ شاخص ارزیابی (چهار شاخص اصلی)'), x('All reported', 'همه گزارش شده‌اند'), '5.0'],
+        [x('Deliverables: report (Word and PDF); Python source with online learning, evaluation and prototype', 'تحویلی‌ها: گزارش (Word و PDF)؛ کد پایتون با یادگیری برخط، ارزیابی و نمونهٔ اولیه'),
+         x('This report in English and Persian; repository with README and run order', 'این گزارش به انگلیسی و فارسی؛ مخزن با README و ترتیب اجرا'), '9'],
+        [x('Solvable on a PC without a camera', 'قابل انجام روی رایانهٔ شخصی بدون دوربین'), x('Yes; CPU only. The webcam test is an optional extra', 'بله؛ فقط CPU. آزمون وب‌کم افزونهٔ اختیاری است'), '5.5, 9'],
+    ], x('Table 8. Booklet requirements and where they are addressed.', 'جدول ۸. الزامات دفترچه و محل پاسخ به آن‌ها.'))
+    H(x('10.1 Concept drift and learning under uncertainty', '۱۰-۱ رانش مفهوم و یادگیری در عدم قطعیت'), 2)
+    Pp(x('Concept drift, a change in how the features relate to the driver\'s state, cannot be learned safely without labels: any '
+         'label-free update of that mapping is exactly the mechanism that could learn drowsiness as normal. We therefore keep the '
+         'mapping fixed (frozen models trained on labelled drivers) and adapt only the inputs to the individual driver (open and closed '
+         'levels, natural blink rate). A drift that does slip through shows up as disagreement with the frozen static model, which '
+         'triggers a rollback, and the static safety floor keeps raising alarms in the meantime. Updates under uncertainty: the '
+         'calibrator learns only from valid frames whose quality score is at least 0.8 (status ACTIVE); otherwise it holds its '
+         'estimates (LIMITED); after a rollback it is FROZEN for 60 s; and in the live system frames with the head tilted down are '
+         'never learned. Gating learning on the anchor model\'s confidence was tried and rejected (Section 3), because that model is '
+         'itself fooled by atypical eyes.',
+         'رانش مفهوم، یعنی تغییر رابطهٔ ویژگی‌ها با وضعیت راننده، بدون برچسب به‌طور ایمن آموختنی نیست: هر به‌روزرسانی بدون برچسب این '
+         'نگاشت دقیقاً همان سازوکاری است که می‌تواند خواب‌آلودگی را عادی بیاموزد. بنابراین نگاشت را ثابت نگه می‌داریم (مدل‌های منجمد '
+         'آموزش‌دیده روی رانندگان برچسب‌دار) و فقط ورودی‌ها را با هر راننده تطبیق می‌دهیم (سطح باز و بسته، نرخ طبیعی پلک‌زدن). رانشی '
+         'که از این سد بگذرد به‌صورت ناهمخوانی با مدل ثابت منجمد دیده می‌شود که بازگردانی را آغاز می‌کند و در این میان کف ایمنی ثابت '
+         'همچنان آژیر می‌دهد. به‌روزرسانی در عدم قطعیت: کالیبراتور فقط از فریم‌های معتبری می‌آموزد که امتیاز کیفیتشان دست‌کم 0.8 باشد '
+         '(وضعیت فعال)؛ در غیر این صورت برآوردهایش را نگه می‌دارد (محدود)؛ پس از بازگردانی ۶۰ ثانیه متوقف است؛ و در سامانهٔ زنده '
+         'فریم‌های با سر خم‌شده به پایین هرگز آموخته نمی‌شوند. مشروط کردن یادگیری به اطمینان مدل لنگر آزموده و کنار گذاشته شد (بخش ۳)، '
+         'چون همان مدل با چشم‌های غیرمعمول فریب می‌خورد.'))
+    H(x('10.2 Rule 6: fewer false alarms without undue misses', '۱۰-۲ قاعدهٔ ۶: هشدار کاذب کمتر بدون افزایش نامطلوب عدم تشخیص'), 2)
+    Pp(x(f'Moving the operating point after the live tests changed the level-1 results on new drivers from recall 0.975 / false-alarm '
+         f'rate 0.636 to recall {f(r("adaptive","recall"))} / false-alarm rate {f(r("adaptive","far"))}: the miss rate rose from 0.025 to '
+         f'{f(1 - r("adaptive","recall"))} while false alarms fell by about {0.636 - r("adaptive","far"):.2f}, and macro-F1 rose from 0.632 to '
+         f'{f(r("adaptive","macro_f1"))}. We consider this not undue for three reasons. First, the old recall was obtained by warning on two '
+         'thirds of all alert frames, a warning drivers learn to ignore. Second, the safety paths that do not depend on the threshold '
+         '(microsleep, sustained narrowing, static safety floor) are unchanged, and the level-2 alarm recall moved only from 0.258 to '
+         f'{f(r("adaptive","alarm_recall"))} while its precision rose. Third, in the live tests every acted microsleep, heavy-eyelid '
+         'episode and nod was still detected (Section 7.4).',
+         f'جابه‌جایی نقطهٔ کار پس از آزمون‌های زنده، نتایج سطح ۱ روی رانندگان جدید را از نرخ تشخیص 0.975 / هشدار کاذب 0.636 به نرخ تشخیص '
+         f'{f(r("adaptive","recall"))} / هشدار کاذب {f(r("adaptive","far"))} رساند: نرخ عدم تشخیص از 0.025 به {f(1 - r("adaptive","recall"))} '
+         f'رسید در حالی که هشدار کاذب حدود {0.636 - r("adaptive","far"):.2f} کاهش یافت و Macro-F1 از 0.632 به {f(r("adaptive","macro_f1"))} '
+         'رسید. این افزایش را به سه دلیل نامطلوب نمی‌دانیم. نخست، نرخ تشخیص پیشین با هشدار دادن روی دوسوم همهٔ فریم‌های هوشیار به دست '
+         'می‌آمد، هشداری که راننده نادیده گرفتن آن را یاد می‌گیرد. دوم، مسیرهای ایمنی‌ای که به آستانه وابسته نیستند (ریزخواب، '
+         'تنگ‌ماندن پایدار، کف ایمنی ثابت) تغییری نکرده‌اند و نرخ تشخیص آژیر سطح ۲ فقط از 0.258 به '
+         f'{f(r("adaptive","alarm_recall"))} رسید در حالی که دقت آن بالا رفت. سوم، در آزمون‌های زنده هر ریزخواب، پلک سنگین و چرت سر '
+         'نمایشی همچنان تشخیص داده شد (بخش ۷-۴).'))
+    H(x('10.3 Rule 5: a disclosure about the operating point', '۱۰-۳ قاعدهٔ ۵: افشایی دربارهٔ نقطهٔ کار'), 2)
+    Pp(x('The threshold itself is fitted on the training drivers only (out-of-fold), inside every evaluation fold. The size of the '
+         'false-alarm budget (30%) is a design choice we made during the live tests; at that time we had also looked at how the '
+         'held-out results change with the threshold. The value is therefore not entirely free of test-set influence. We kept a round '
+         'budget rather than the value that would be best on the held-out drivers, and report the earlier operating point alongside '
+         'it (Sections 6, 10.2) so the effect can be judged.',
+         'خود آستانه فقط روی رانندگان آموزشی (خارج از فولد) و درون هر فولد ارزیابی برازش می‌شود. اندازهٔ بودجهٔ هشدار کاذب (۳۰٪) '
+         'انتخابی طراحی است که در جریان آزمون‌های زنده کردیم؛ در آن زمان تغییر نتایج رانندگان کنارگذاشته با آستانه را هم دیده بودیم. '
+         'بنابراین این مقدار کاملاً از اثر دادهٔ آزمون آزاد نیست. به جای مقداری که روی رانندگان کنارگذاشته بهترین می‌بود، بودجه‌ای '
+         'گرد نگه داشتیم و نقطهٔ کار پیشین را در کنار آن گزارش می‌کنیم (بخش‌های ۶ و ۱۰-۲) تا اثر آن قابل داوری باشد.'))
+
     H(x('References', 'منابع'))
     BL(['[1] Ajayi et al., "A Subject-Independent Temporal Framework for Behavioural Eye-Based Driver Drowsiness Detection", Sensors 26(19):6193, 2026.',
         '[2] Soukupová & Čech, "Real-Time Eye Blink Detection using Facial Landmarks", CVWW 2016.',

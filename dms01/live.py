@@ -30,7 +30,7 @@ FPS = 30
 FEAT_WIN = 2400         # 80 s: covers the longest feature window (60 s) plus its lags
 DEC_WIN = 1800          # 60 s of per-frame outputs for smoothing, hysteresis and eye evidence
 LAG_S = 0.15            # resample only up to slightly behind the newest sample
-CAL_COLS = ('cal_b', 'cal_c', 'cal_w', 'cal_status', 'cal_profile')
+CAL_COLS = ('cal_b', 'cal_c', 'cal_w', 'cal_br', 'cal_status', 'cal_profile')
 
 
 class LiveSession:
@@ -133,7 +133,8 @@ class LiveSession:
             self.cal_cols[col] += list(o[col])
         self.events += [dict(e, t_s=round(e['t'] / FPS, 1)) for e in ev]
         cal = pd.DataFrame({col: self.cal_cols[col][-len(c):] for col in CAL_COLS}, index=c.index)
-        off = pd.DataFrame(dict(cal_b=S.prior.mu_b, cal_c=S.prior.mu_c, cal_w=0.0, cal_status=OFF, cal_profile=0),
+        off = pd.DataFrame(dict(cal_b=S.prior.mu_b, cal_c=S.prior.mu_c, cal_w=0.0, cal_br=getattr(S.prior, 'mu_br', 15.0),
+                                cal_status=OFF, cal_profile=0),
                            index=c.index)
         p_on, sd_on = S.main.predict(pd.concat([Xr, calibrated_features_tail(pd.concat([c, cal], axis=1), k)], axis=1))
         p_off, _ = S.main.predict(pd.concat([Xr, calibrated_features_tail(pd.concat([c, off], axis=1), k)], axis=1))

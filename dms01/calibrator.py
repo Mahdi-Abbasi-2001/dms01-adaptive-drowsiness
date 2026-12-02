@@ -34,6 +34,7 @@ STATUS_NAMES = {ACTIVE: 'ACTIVE', LIMITED: 'LIMITED', FROZEN: 'FROZEN', RESET: '
 EDGES = np.linspace(0.0, 0.6, 301)
 CENTERS = (EDGES[:-1] + EDGES[1:]) / 2
 SW_QS = np.array([0.5, 0.6, 0.7, 0.8, 0.9])
+BR_FRAMES = 1800             # blink rates are per minute (30 fps)
 
 
 @dataclass
@@ -42,13 +43,17 @@ class Prior:
     sd_b: float
     mu_c: float
     sd_c: float
+    mu_br: float = 15.0          # population blink rate (blinks per minute); default for models saved before it existed
 
     @staticmethod
     def fit(df):
         v = df[df.valid == 1]
         b = v.groupby('sid').ear_c.quantile(0.9)
-        c = pd.Series({sid: blink_bottoms(g.ear_c.to_numpy(), b[sid]).closed_level() for sid, g in v.groupby('sid')}).dropna()
-        return Prior(float(b.mean()), float(max(b.std(), 0.01)), float(c.mean()), float(max(c.std(), 0.01)))
+        bb = {sid: blink_bottoms(g.ear_c.to_numpy(), b[sid]) for sid, g in v.groupby('sid')}
+        c = pd.Series({sid: h.closed_level() for sid, h in bb.items()}).dropna()
+        br = pd.Series({sid: bb[sid].nb / (len(g) / BR_FRAMES) for sid, g in v.groupby('sid') if len(g) >= BR_FRAMES})
+        return Prior(float(b.mean()), float(max(b.std(), 0.01)), float(c.mean()), float(max(c.std(), 0.01)),
+                     float(br.median()) if len(br) else 15.0)
 
 
 @dataclass
@@ -72,6 +77,7 @@ class CalParams:
     sw_keep: float = 0.15       # fraction of history kept after a detected switch
     match_dist: float = 0.012
     detect_switch: bool = True
+    n0_br: float = 1800.0       # prior strength of the personal blink rate (frames): one minute of the population value
     adapt: bool = True
 
 
@@ -185,7 +191,8 @@ class CalibratorState:
     def run(self, x, valid, q, pa):
         P, prior = self.P, self.prior
         N = len(x)
-        cb, cc, cw = np.empty(N), np.empty(N), np.empty(N)
+        cb, cc, cw, cbr = np.empty(N), np.empty(N), np.empty(N), np.empty(N)
+        mu_br, n0_br = getattr(prior, 'mu_br', 15.0), getattr(P, 'n0_br', 1800.0)
         st, pid_arr = np.empty(N, np.int8), np.empty(N, np.int16)
         events = []
         H, bank, snaps, alarm_win, recent = self.H, self.bank, self.snaps, self.alarm_win, self.recent
@@ -256,8 +263,11 @@ class CalibratorState:
                         events.append(dict(t=t, kind='rollback', to=t0))
                         status = FROZEN
             cb[i], cc[i] = b, c
+            # personal blink rate (blinks per minute over the frames the profile has learned from): the driver's own
+            # normal, shrunk toward the population while little is known; whole-history, so a drowsy spell moves it slowly
+            cbr[i] = _shrink(H.nb / H.n * BR_FRAMES if H.n > 0 else np.nan, H.n, mu_br, n0_br)
             cw[i] = H.n / (P.n0 + H.n)
             st[i], pid_arr[i] = status, pid
         self.H, self.pid, self.next_pid, self.frozen_until, self.sw_cnt, self.ret_cnt = H, pid, next_pid, frozen_until, sw_cnt, ret_cnt
         self.t += N
-        return dict(cal_b=cb, cal_c=cc, cal_w=cw, cal_status=st, cal_profile=pid_arr), events
+        return dict(cal_b=cb, cal_c=cc, cal_w=cw, cal_br=cbr, cal_status=st, cal_profile=pid_arr), events

@@ -77,7 +77,15 @@ def calibrated_features(df):
     F = signal_feats(df, r, CAL_THR, 'c_', wins=(15, 30, 90, 300), event_wins=(90, 300, 900))
     O = signal_feats(df, o, (0.3, 0.5), 'o_', wins=(30, 300), event_wins=(300, 900))
     X = pd.DataFrame({'cal_b': df.cal_b, 'cal_c': df.cal_c, 'cal_w': df.cal_w}, index=df.index)
-    return pd.concat([F, O, X.astype(np.float32)], axis=1)
+    return pd.concat([F, O, X.astype(np.float32), _blink_rel(F, df.cal_br.to_numpy(float) if 'cal_br' in df else None, df.index)], axis=1)
+
+
+def _blink_rel(F, br, index):
+    """Blink rate relative to the driver's own normal (calibrator ``cal_br``), the personalised replacement for
+    absolute blink counts (which the adaptive model does not use, see pipeline.MAIN_DROP)."""
+    br = np.full(len(index), 15.0) if br is None else np.maximum(br, 2.0)
+    return pd.DataFrame({f'br_rel{w}': F[f'c_blinkrate1_{w}'].to_numpy(float) / br for w in (300, 900)},
+                        index=index).astype(np.float32)
 
 
 def invariant_features(df, win=900, q=0.9):
@@ -176,4 +184,5 @@ def calibrated_features_tail(df, k):
     F = signal_feats_tail(r, k, CAL_THR, 'c_', wins=(15, 30, 90, 300), event_wins=(90, 300, 900))
     O = signal_feats_tail(o, k, (0.3, 0.5), 'o_', wins=(30, 300), event_wins=(300, 900))
     X = pd.DataFrame({'cal_b': b[-k:], 'cal_c': c[-k:], 'cal_w': df.cal_w.to_numpy(float)[-k:]}).astype(np.float32)
-    return pd.concat([F, O, X], axis=1)
+    br = df.cal_br.to_numpy(float)[-k:] if 'cal_br' in df else None
+    return pd.concat([F, O, X, _blink_rel(F, br, F.index)], axis=1)

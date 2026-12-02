@@ -15,6 +15,9 @@ from .models import Ensemble
 from .quality import clean
 
 
+MAIN_DROP = 'blinkrate'
+
+
 def _with_cal(c, cal):
     return pd.concat([c, cal], axis=1)
 
@@ -44,7 +47,10 @@ class DMSSystem:
         self.oof = None
 
     def _main_X(self, c, cal, Xr):
-        return pd.concat([Xr, calibrated_features(_with_cal(c, cal))], axis=1)
+        X = pd.concat([Xr, calibrated_features(_with_cal(c, cal))], axis=1)
+        # personalised blink rate: absolute blink counts are left out of the adaptive model, which sees blink rate only
+        # relative to the driver's own normal (br_rel*). Webcam test: frequent but normal blinking raised the risk.
+        return X.drop(columns=[k for k in X.columns if MAIN_DROP in k])
 
     # ------------------------------------------------------------------ training
     def fit(self, streams, verbose=True):

@@ -133,8 +133,8 @@ def tech_doc(lang):
                                                   'ویژگی‌های علّی چندمقیاسی EAR (پنجره‌های ۰٫۵ تا ۶۰ ثانیه): سطح، تغییرات، بسته‌شدن، پلک‌زدن، PERCLOS')],
         [x('Static anchor', 'لنگر ثابت'), 'DMSSystem.static', x('Frozen LightGBM ensemble on raw EAR features; safety floor and rollback judge',
                                                                  'مجموعهٔ منجمد LightGBM روی ویژگی‌های خام؛ کف ایمنی و داور بازگردانی')],
-        [x('Self-calibration', 'خودکالیبراسیون'), 'CalibratorState', x('Label-free driver profile: open level b, closed level c, confidence w; rollback, soft reset, profile bank',
-                                                                      'پروفایل بدون برچسب راننده: سطح باز b، سطح بسته c، اطمینان w؛ بازگردانی، بازنشانی نرم، بانک پروفایل')],
+        [x('Self-calibration', 'خودکالیبراسیون'), 'CalibratorState', x('Label-free driver profile: open level b, closed level c, natural blink rate, confidence w; rollback, soft reset, profile bank',
+                                                                      'پروفایل بدون برچسب راننده: سطح باز b، سطح بسته c، نرخ طبیعی پلک‌زدن، اطمینان w؛ بازگردانی، بازنشانی نرم، بانک پروفایل')],
         [x('Adaptive model', 'مدل تطبیقی'), 'DMSSystem.main', x('Frozen LightGBM ensemble on raw + self-calibrated features',
                                                                  'مجموعهٔ منجمد LightGBM روی ویژگی‌های خام و خودکالیبره')],
         [x('Probability calibration', 'کالیبراسیون احتمال'), 'pipeline.Platt', x('Platt scaling fitted on out-of-fold predictions of training drivers',
@@ -143,8 +143,10 @@ def tech_doc(lang):
                                                             'هموارسازی، عدم قطعیت همدیس، دو سطح هشدار، قواعد شواهد چشمی، عدم سرکوب هشدار')],
         [x('Live inference', 'استنتاج زنده'), 'live.LiveSession', x('Incremental version of the whole pipeline for one browser session',
                                                                      'نسخهٔ افزایشی کل خط لوله برای یک جلسهٔ مرورگر')],
-        [x('Head-pose gate', 'دروازهٔ وضعیت سر'), 'headpose.HeadGate', x('Live-only quality gate: looking down is "not measurable", not "closed"',
-                                                                          'دروازهٔ کیفیت فقط در حالت زنده: نگاه به پایین «غیرقابل اندازه‌گیری» است، نه «بسته»')],
+        [x('Head-pose gate', 'دروازهٔ وضعیت سر'), 'headpose.HeadGate', x('Live test only: when the driver looks down (for example at a phone), lowered eyelids are not mistaken for closed eyes; '
+                                                                            'those moments are left out and a separate LOOKING DOWN warning is shown',
+                                                                          'فقط در آزمون زنده: وقتی راننده سرش را پایین می‌اندازد (مثلاً به گوشی نگاه می‌کند)، پلک‌های پایین‌آمده با چشم بسته '
+                                                                          'اشتباه گرفته نمی‌شوند؛ این لحظه‌ها کنار گذاشته می‌شوند و هشدار جداگانهٔ «نگاه به پایین» نشان داده می‌شود')],
     ], x('Table 3. Processing stages.', 'جدول ۳. مراحل پردازش.'))
 
     d.h(x('4. Module reference', '۴. مرجع ماژول‌ها'))
@@ -170,6 +172,8 @@ def tech_doc(lang):
     d.table([x('Group', 'گروه'), x('Parameter', 'پارامتر'), x('Default', 'پیش‌فرض'), x('Meaning', 'معنا')], [
         ['CalParams', 'tau_b', '0.9', x('Quantile of the EAR histogram used as the open-eye level b', 'چندک هیستوگرام EAR به‌عنوان سطح چشم باز b')],
         ['CalParams', 'n0', '300', x('Prior strength (frames) during warm-up', 'قدرت پیشین (فریم) در دورهٔ گرم شدن')],
+        ['CalParams', 'n0_br', '1800', x('Prior strength (frames) of the personal blink rate; the adaptive model sees blink rate only relative to it',
+                                         'قدرت پیشین (فریم) نرخ شخصی پلک‌زدن؛ مدل تطبیقی نرخ پلک‌زدن را فقط نسبت به آن می‌بیند')],
         ['CalParams', 'rb_win / rb_freeze', '900 / 1800', x('Rollback window and learning freeze (frames)', 'پنجرهٔ بازگردانی و توقف یادگیری (فریم)')],
         ['CalParams', 'sw_win / sw_dist / sw_keep', '600 / 0.03 / 0.15', x('Driver-switch detection and soft reset (off inside a live session)', 'تشخیص تعویض راننده و بازنشانی نرم (در جلسهٔ زنده خاموش)')],
         ['DecisionParams', 'max_far → tau_on', x('0.30 → 0.63', '0.30 → 0.63'), x('False-alarm budget on training drivers and the level-1 threshold it gives', 'بودجهٔ هشدار کاذب روی رانندگان آموزشی و آستانهٔ سطح ۱ حاصل از آن')],
@@ -180,7 +184,8 @@ def tech_doc(lang):
         ['DecisionParams', 'ev_long / ev_closed_frac', '12 / 0.05', x('Only closures ≥ 0.4 s count as evidence (normal blinks never do); share of the last 3 s', 'فقط بسته‌شدن‌های ۰٫۴ ثانیه و بیشتر شاهد شمرده می‌شوند (پلک عادی هرگز)؛ سهم از ۳ ثانیهٔ اخیر')],
         ['DecisionParams', 'micro_rel / micro_frames / micro_gap', '0.55 / 45 / 4', x('Microsleep alarm (1.5 s); EAR ≈ 0 counts as closed; jitter up to 4 frames does not break it', 'آژیر ریزخواب (۱٫۵ ثانیه)؛ EAR نزدیک صفر بسته است؛ لرزش تا ۴ فریم آن را قطع نمی‌کند')],
         ['DecisionParams', 'narrow_rel / narrow_frames', '0.65 / 150', x('Sustained-narrowing alarm (5 s)', 'آژیر تنگ‌ماندن پایدار (۵ ثانیه)')],
-        ['headpose', 'DOWN_DEG / HOLD', '12° / 60', x('Head tilt that makes the eyes "not measurable"; delay before LOOKING DOWN', 'شیب سر که چشم را «غیرقابل اندازه‌گیری» می‌کند؛ تأخیر تا هشدار نگاه به پایین')],
+        ['headpose', 'DOWN_DEG / HOLD', '12° / 60', x('How far the head must tilt down (degrees) before eye readings are left out; how long (frames, 2 s) before LOOKING DOWN is shown',
+       'چند درجه خم شدن سر به پایین تا خوانش چشم کنار گذاشته شود؛ چه مدت (فریم، ۲ ثانیه) تا هشدار «نگاه به پایین» نشان داده شود')],
         ['headpose', 'NOD_REL / REOPEN_REL', '0.45 / 0.60', x('Closed-eye level of a drowsy nod; reopen level that cancels it', 'سطح چشم بسته در چرت سر؛ سطح باز شدن دوباره که آن را لغو می‌کند')],
     ], x('Table 5. Main parameters.', 'جدول ۵. پارامترهای اصلی.'))
 
@@ -241,7 +246,56 @@ def tech_doc(lang):
           f'روی پلتفرم لیارا ({URL}) پشت HTTPS اجرا می‌شود که مرورگرها برای دسترسی به دوربین الزامی می‌دانند. یک کانتینر کوچک '
           'چند جلسهٔ زندهٔ هم‌زمان را پوشش می‌دهد، زیرا هر جلسه حدود ۰٫۱۳ ثانیه CPU در هر به‌روزرسانی ۰٫۵ ثانیه‌ای مصرف می‌کند و '
           'مدل چهره در مرورگر بازدیدکننده اجرا می‌شود.'))
-    d.h(x('10. Recording and scoring webcam sessions', '۱۰. ضبط و امتیازدهی جلسه‌های وب‌کم'))
+    d.h(x('10. In-vehicle installation and integration', '۱۰. نصب و یکپارچه‌سازی در خودرو'))
+    d.p(x('The algorithm needs only eye measurements per frame, so the same software runs in two product forms: integrated by the '
+          'carmaker, or as a retrofit kit for fleets. The hardware and wiring below are the reference design for both.',
+          'الگوریتم فقط به اندازه‌گیری چشم در هر فریم نیاز دارد؛ پس همین نرم‌افزار در دو شکل محصول اجرا می‌شود: یکپارچه‌شده توسط '
+          'خودروساز، یا کیت نصب پس از فروش برای ناوگان. سخت‌افزار و اتصالات زیر طرح مرجع هر دو است.'))
+    d.table([x('Item', 'مورد'), x('Reference design', 'طرح مرجع')], [
+        [x('Camera position', 'جای دوربین'),
+         x('On the steering column or the dashboard directly behind the wheel, 40–70 cm from the face, slightly below eye level and '
+           'looking up at the face; not blocked by the wheel rim or hands. An A-pillar mount is an alternative when the column is not available.',
+           'روی ستون فرمان یا داشبورد درست پشت فرمان، ۴۰ تا ۷۰ سانتی‌متر از صورت، کمی پایین‌تر از سطح چشم و رو به بالا به سمت صورت؛ '
+           'بدون پوشیده شدن با حلقهٔ فرمان یا دست‌ها. نصب روی ستون A جایگزینی است وقتی ستون فرمان در دسترس نباشد.')],
+        [x('Camera type', 'نوع دوربین'),
+         x('Near-infrared (940 nm) global-shutter camera with its own IR illumination, 30 fps: works at night, in tunnels and through most '
+           'sunglasses, and is not affected by cabin lighting.',
+           'دوربین مادون قرمز نزدیک (۹۴۰ نانومتر) با شاتر سراسری و نوردهی IR خودش، ۳۰ فریم بر ثانیه: در شب، تونل و با بیشتر عینک‌های '
+           'آفتابی کار می‌کند و از نور داخل کابین اثر نمی‌پذیرد.')],
+        [x('Compute: carmaker version', 'پردازش: نسخهٔ خودروساز'),
+         x('Runs on an existing processor (driver-monitoring, driver-assistance or infotainment unit). The decision core needs about 0.15 ms '
+           'of CPU per frame and a few kilobytes of state per driver; the boosted trees can be compiled to plain C.',
+           'روی پردازندهٔ موجود اجرا می‌شود (واحد پایش راننده، دستیار راننده یا سامانهٔ سرگرمی). هستهٔ تصمیم حدود ۰٫۱۵ میلی‌ثانیه CPU '
+           'برای هر فریم و چند کیلوبایت وضعیت برای هر راننده نیاز دارد؛ درخت‌های تقویت‌شده به C ساده کامپایل می‌شوند.')],
+        [x('Compute: retrofit kit', 'پردازش: کیت نصب'),
+         x('A small ARM computer behind the dashboard, powered from the 12 V ignition line through a regulator, starting with the engine.',
+           'یک رایانهٔ کوچک ARM پشت داشبورد که از خط ۱۲ ولت سوئیچ و از طریق رگولاتور تغذیه می‌شود و با روشن شدن خودرو راه می‌افتد.')],
+        [x('Camera link', 'اتصال دوربین'), x('MIPI-CSI (integrated) or USB (retrofit).', 'MIPI-CSI (یکپارچه) یا USB (کیت نصب).')],
+        [x('Vehicle bus (CAN)', 'گذرگاه خودرو (CAN)'),
+         x('Speed: warnings only above a minimum speed (for example 20 km/h, as in EU rules). Ignition, door and seat events: a new driver '
+           'starts a new profile (the driver change that the eye signal alone cannot detect).',
+           'سرعت: هشدار فقط بالاتر از سرعت کمینه (مثلاً ۲۰ کیلومتر بر ساعت، مانند مقررات اروپا). رویدادهای سوئیچ، در و صندلی: رانندهٔ '
+           'جدید پروفایل جدید آغاز می‌کند (تعویض راننده‌ای که سیگنال چشم به‌تنهایی تشخیص نمی‌دهد).')],
+        [x('Alert outputs', 'خروجی هشدار'),
+         x('CHECK DRIVER as an icon or message in the instrument cluster; DROWSINESS ALARM as a chime or buzzer, escalating to seat or '
+           'steering-wheel vibration if it persists; LOOKING DOWN as a separate eyes-on-road message.',
+           '«بررسی راننده» به‌صورت نماد یا پیام در صفحهٔ آمپر؛ «هشدار خواب‌آلودگی» به‌صورت زنگ یا بوق که در صورت ادامه به لرزش صندلی '
+           'یا فرمان تشدید می‌شود؛ «نگاه به پایین» به‌صورت پیام جداگانهٔ «چشم به جاده».')],
+        [x('Data and privacy', 'داده و حریم خصوصی'),
+         x('All processing on board; no images stored or sent. Optionally, anonymised event counts (alarms per hour) to a fleet dashboard, '
+           'with driver consent.',
+           'همهٔ پردازش درون خودرو؛ هیچ تصویری ذخیره یا ارسال نمی‌شود. به‌صورت اختیاری، شمار ناشناس رویدادها (آژیر در ساعت) به داشبورد '
+           'ناوگان، با رضایت راننده.')],
+    ], x('Table 9. Reference installation.', 'جدول ۹. نصب مرجع.'))
+    d.p(x('Fitting a retrofit kit takes four steps: (1) mount the camera on the column or dashboard and aim it at the driver\'s face; (2) '
+          'mount the computer and connect it to the 12 V ignition line; (3) connect the CAN interface (speed, ignition, doors) and the '
+          'buzzer or display; (4) power on and check that the face is detected. There is no per-driver calibration step: the system '
+          'learns each driver during the first one to two minutes of driving, with its safety alarms active from the first frame.',
+          'نصب کیت در چهار گام انجام می‌شود: (۱) دوربین را روی ستون فرمان یا داشبورد نصب و به سمت صورت راننده تنظیم کنید؛ (۲) رایانه '
+          'را نصب و به خط ۱۲ ولت سوئیچ وصل کنید؛ (۳) رابط CAN (سرعت، سوئیچ، درها) و بوق یا نمایشگر را وصل کنید؛ (۴) دستگاه را روشن '
+          'کنید و بررسی کنید که چهره تشخیص داده می‌شود. هیچ مرحلهٔ کالیبراسیون برای هر راننده وجود ندارد: سامانه هر راننده را در یکی '
+          'دو دقیقهٔ نخست رانندگی یاد می‌گیرد و آژیرهای ایمنی‌اش از نخستین فریم فعال‌اند.'))
+    d.h(x('11. Recording and scoring webcam sessions', '۱۱. ضبط و امتیازدهی جلسه‌های وب‌کم'))
     d.p(x('The live page records the per-frame EAR, head pitch, the user\'s label and the system outputs as a CSV (no images). '
           'Protocol used for the real-world benchmark:',
           'صفحهٔ زنده EAR هر فریم، زاویهٔ سر، برچسب کاربر و خروجی‌های سامانه را به‌صورت CSV ضبط می‌کند (بدون تصویر). '
@@ -257,7 +311,7 @@ def tech_doc(lang):
             'rate and delay of acted episodes, looking-down share; with adaptation on and off.',
             'امتیازدهی با eval_webcam.py: تعداد هشدار در هر ساعت هوشیاری، سهم زمان هوشیاری همراه با هشدار (سطح ۱ و ۲)، نرخ و تأخیر '
             'تشخیص دوره‌های نمایشی، سهم نگاه به پایین؛ با تطبیق روشن و خاموش.')])
-    d.h(x('11. Quality assurance', '۱۱. تضمین کیفیت'))
+    d.h(x('12. Quality assurance', '۱۲. تضمین کیفیت'))
     d.ul([x('selftest.py checks that forbidden columns (driver ID, label, file tag, scenario) never reach the models, that outputs '
             'are causal (a prefix run equals the full run up to that point), that maximal uncertainty never suppresses an alarm, '
             'that calibration parameters stay in range and adaptation-off equals the population prior, and the CPU time per frame.',
@@ -269,7 +323,7 @@ def tech_doc(lang):
           x('All splits are by driver; every threshold and calibration is fitted on training drivers only (inner out-of-fold).',
             'همهٔ تقسیم‌ها بر اساس راننده است؛ هر آستانه و کالیبراسیون فقط روی رانندگان آموزشی برازش می‌شود (خارج از فولد درونی).'),
           x('Fixed seeds; the evaluation writes all metrics to CSV for re-checking.', 'بذرهای تصادفی ثابت؛ همهٔ معیارها برای بازبینی در CSV ذخیره می‌شوند.')])
-    d.h(x('12. Privacy and safety notes', '۱۲. حریم خصوصی و ایمنی'))
+    d.h(x('13. Privacy and safety notes', '۱۳. حریم خصوصی و ایمنی'))
     d.ul([x('Only numbers leave the browser; nothing is stored on the server beyond the in-memory session.',
             'فقط اعداد از مرورگر خارج می‌شوند؛ جز جلسهٔ درون حافظه چیزی روی سرور ذخیره نمی‌شود.'),
           x('Research prototype: it is not a certified safety system and must not be used to drive a real vehicle.',
@@ -365,13 +419,13 @@ def paper(lang):
           'ویژگی‌های علّی چندمقیاسی (۰٫۵ تا ۶۰ ثانیه) سطح، شیب، بسته‌شدن‌ها، نرخ و مدت پلک‌زدن و PERCLOS در چند آستانه را توصیف می‌کنند.'))
     d.h(x('3.2 Self-calibration', '۳-۲ خودکالیبراسیون'), 2)
     d.p(x('A histogram of the driver\'s valid EAR over the session gives the open-eye level b as its 90th percentile; the closed '
-          'level c is the median bottom of detected blinks. Both are shrunk toward population priors during warm-up, and the '
-          'confidence w = n/(n0+n) grows with data. Because even drowsy drivers open their eyes fully between closures, an upper '
+          'level c is the median bottom of detected blinks; the driver\'s natural blink rate is learned the same way. All are shrunk '
+          'toward population priors during warm-up, and the confidence w = n/(n0+n) grows with data. Because even drowsy drivers open their eyes fully between closures, an upper '
           'quantile of the whole history is a valid open-level estimate whatever state the session starts in, and it moves only '
           'slowly during a drowsy episode. The adaptive model receives EAR/b, the openness (EAR−c)/(b−c) and their temporal '
           'features alongside raw features; rescaled training copies teach it to rely on them.',
           'هیستوگرام EAR معتبر راننده در طول جلسه، سطح چشم باز b را به‌صورت صدک ۹۰ آن می‌دهد؛ سطح بسته c میانهٔ کف پلک‌زدن‌های '
-          'تشخیص‌داده‌شده است. هر دو در دورهٔ گرم شدن به سمت پیشین جمعیتی کشیده می‌شوند و اطمینان w = n/(n0+n) با افزایش داده '
+          'تشخیص‌داده‌شده است و نرخ طبیعی پلک‌زدن راننده هم به همین روش آموخته می‌شود. همه در دورهٔ گرم شدن به سمت پیشین جمعیتی کشیده می‌شوند و اطمینان w = n/(n0+n) با افزایش داده '
           'رشد می‌کند. چون حتی رانندهٔ خواب‌آلود بین بسته‌شدن‌ها چشمش را کامل باز می‌کند، چندک بالای کل تاریخچه برآورد معتبری از سطح '
           'باز است، فارغ از اینکه جلسه در چه وضعیتی شروع شود، و در دورهٔ خواب‌آلودگی فقط به‌کندی جابه‌جا می‌شود. مدل تطبیقی EAR/b، '
           'گشودگی (EAR−c)/(b−c) و ویژگی‌های زمانی آن‌ها را در کنار ویژگی‌های خام دریافت می‌کند؛ نسخه‌های مقیاس‌شدهٔ داده در آموزش، '
@@ -583,6 +637,14 @@ def business_plan(lang):
             f'کارایی: حدود {us_frame:.0f} میکروثانیه برای هر فریم روی CPU لپ‌تاپ؛ وضعیت هر راننده چند کیلوبایت است.'),
           x('Privacy: only eye and head-angle numbers are processed; no images need to be stored or transmitted.',
             'حریم خصوصی: فقط اعداد چشم و زاویهٔ سر پردازش می‌شوند؛ نیازی به ذخیره یا ارسال تصویر نیست.')])
+    d.p(x('Installation. In the carmaker version the software runs on an existing processor and uses a near-infrared camera on the '
+          'steering column or behind the wheel. The retrofit kit for fleets is a camera, a small computer powered from the 12 V ignition '
+          'line, a CAN connection (speed, ignition, doors) and a buzzer or display; fitting takes four steps and there is no calibration '
+          'step for drivers, because the system learns each driver by itself (technical documentation, Section 10).',
+          'نصب. در نسخهٔ خودروساز نرم‌افزار روی پردازندهٔ موجود اجرا می‌شود و از دوربین مادون قرمز نزدیک روی ستون فرمان یا پشت فرمان '
+          'استفاده می‌کند. کیت ناوگان شامل دوربین، رایانهٔ کوچکی که از خط ۱۲ ولت سوئیچ تغذیه می‌شود، اتصال CAN (سرعت، سوئیچ، درها) '
+          'و بوق یا نمایشگر است؛ نصب در چهار گام انجام می‌شود و برای رانندگان مرحلهٔ کالیبراسیون ندارد، چون سامانه هر راننده را خودش '
+          'یاد می‌گیرد (مستندات فنی، بخش ۱۰).'))
     d.h(x('4. Evidence', '۴. شواهد'))
     d.p(x(f'On drivers never seen in training, the system reaches AUROC {f(K["auc_a"])} (published result on the same data: 0.626) '
           f'and raises the worst driver\'s AUROC from {f(K["worst_s"])} to {f(K["worst_a"])} compared with a model without '
@@ -646,19 +708,85 @@ def business_plan(lang):
         [x('Privacy concerns', 'نگرانی حریم خصوصی'), x('On-board processing, no image storage, aggregated statistics only with consent', 'پردازش درون خودرو، بدون ذخیرهٔ تصویر، آمار تجمیعی فقط با رضایت')],
     ], x('Table 6. Risks.', 'جدول ۶. ریسک‌ها.'))
     d.h(x('11. Impact', '۱۱. اثرگذاری'))
-    d.p(x('Every percentage point of fatigue-related crashes avoided matters at a national scale of about 20,000 road deaths a '
-          'year. A low-cost, self-calibrating monitor that drivers trust, because it adapts to them and explains its alarms, is a '
-          'practical way to bring driver monitoring to domestic vehicles and fleets.',
-          'در مقیاس ملی حدود ۲۰٬۰۰۰ کشتهٔ جاده‌ای در سال، هر درصد کاهش تصادف‌های ناشی از خستگی اهمیت دارد. پایشگری ارزان و '
-          'خودکالیبره که راننده به آن اعتماد کند، چون با او تطبیق می‌یابد و آژیرهایش را توضیح می‌دهد، راهی عملی برای آوردن پایش '
-          'راننده به خودروها و ناوگان داخلی است.'))
+    d.p(x('The impact of this project can be measured at two levels: human and economic. At the human level, with close to twenty '
+          'thousand road deaths a year, a system that drivers trust and do not switch off leads directly to fewer fatalities; and '
+          'driver trust is exactly what self-calibration and explainable warnings are built for. At the economic level, a low-cost, '
+          'low-compute monitor turns driver monitoring from equipment of luxury cars into a widespread capability for domestic fleets '
+          'and domestically produced vehicles, and eases the domestic carmaker\'s path to compliance with European regulations. The '
+          'project\'s impact therefore lies not in laboratory numbers, but in driver acceptance and in widening its market.',
+          'اثرگذاری این طرح در دو سطح قابل سنجش است: انسانی و اقتصادی. در سطح انسانی، با نزدیک به بیست هزار کشتهٔ جاده‌ای در سال، '
+          'سامانه‌ای که راننده به آن اعتماد کند و خاموشش نکند، مستقیماً به کاهش تلفات می‌انجامد؛ و اعتماد راننده دقیقاً همان چیزی '
+          'است که خودکالیبراسیون و توضیح‌پذیری هشدارها برای آن ساخته شده‌اند. در سطح اقتصادی، پایشگری ارزان و کم‌محاسبه، پایش راننده '
+          'را از تجهیز خودروهای لوکس به قابلیتی فراگیر برای ناوگان داخلی و خودروهای تولید داخل تبدیل می‌کند و مسیر انطباق با مقررات '
+          'اروپایی را برای خودروساز داخلی هموار می‌سازد. به این ترتیب، اثرگذاری طرح نه در عددهای آزمایشگاهی، بلکه در پذیرش راننده و '
+          'گسترش بازار آن است.'))
     d.h(x('Sources', 'منابع'))
-    d.ul([x('Iran road deaths: Legal Medicine Organization figures as reported by ISNA/Rudaw and Iran International (2024–2025).',
-            'کشته‌های جاده‌ای ایران: آمار سازمان پزشکی قانونی به نقل از ایسنا/رووداو و ایران اینترنشنال (۲۰۲۴ تا ۲۰۲۵).'),
+    d.ul([x('Iran road deaths: Legal Medicine Organization figures as reported by ISNA (2024–2025).',
+            'کشته‌های جاده‌ای ایران: آمار سازمان پزشکی قانونی به نقل از ایسنا (۲۰۲۴ تا ۲۰۲۵).'),
           x('DMS market: Global Market Insights, automotive driver monitoring system market report (2025); other estimates from Fortune Business Insights and 360iResearch.',
             'بازار DMS: گزارش Global Market Insights دربارهٔ بازار سامانهٔ پایش راننده (۲۰۲۵)؛ برآوردهای دیگر از Fortune Business Insights و 360iResearch.'),
           x('EU rules: Regulation (EU) 2019/2144 (General Safety Regulation); European Commission, "Safer cars, safer roads: new rules take effect", 7 July 2026.',
             'مقررات اروپا: Regulation (EU) 2019/2144 (مقررات عمومی ایمنی)؛ کمیسیون اروپا، «خودروهای ایمن‌تر، جاده‌های ایمن‌تر: قواعد جدید اجرایی شد»، ۷ ژوئیهٔ ۲۰۲۶.')])
+    return d
+
+
+# ============================================================================ judges' guide
+def judges_guide(lang):
+    x = lambda en, fa: fa if lang == 'fa' else en
+    d = Doc(lang)
+    d.title(x('Judges\' guide: what we submitted and where to find it', 'راهنمای داوران: چه تحویل داده‌ایم و کجا ببینید'))
+    d.sub(x(f'Challenge DMS-01 · {TEAM["en"]} · Azar 1405', f'چالش DMS-01 · {TEAM["fa"]} · آذر ۱۴۰۵'))
+    d.h(x('1. The deliverables requested by the booklet', '۱. تحویلی‌های درخواستی دفترچه'))
+    d.table([x('Folder', 'پوشه'), x('Content', 'محتوا'), x('Booklet item', 'مورد دفترچه')], [
+        ['1_technical_report', x('Technical report, Word and PDF, in Persian and English: architecture, learning method, self-calibration, '
+                                 'safe adaptation strategy, validation results; all 14 metrics and a compliance table (Section 10)',
+                                 'گزارش فنی Word و PDF به فارسی و انگلیسی: معماری، روش یادگیری، خودکالیبراسیون، راهبرد تطبیق ایمن، نتایج '
+                                 'اعتبارسنجی؛ هر ۱۴ شاخص و جدول انطباق (بخش ۱۰)'), x('Deliverable 1 (35 points)', 'تحویلی ۱ (۳۵ امتیاز)')],
+        ['2_source_code.zip', x('Complete Python source: model, online self-calibration, evaluation (D01–D12), software prototype; '
+                                'README with the run order', 'کد کامل پایتون: مدل، خودکالیبراسیون برخط، ارزیابی (D01 تا D12)، نمونهٔ نرم‌افزاری؛ '
+                                'README با ترتیب اجرا'), x('Deliverable 2 (35 points)', 'تحویلی ۲ (۳۵ امتیاز)')],
+    ], x('Table 1. Requested deliverables, in the booklet\'s format.', 'جدول ۱. تحویلی‌های درخواستی، با قالب دفترچه.'))
+    d.h(x('2. Beyond the requested deliverables', '۲. فراتر از تحویلی‌های درخواستی'))
+    d.p(x('We built more than the booklet asks for. Each item below supports a claim in the report; we invite you to try them.',
+          'بیش از آنچه دفترچه خواسته ساخته‌ایم. هر مورد زیر پشتوانهٔ یکی از ادعاهای گزارش است؛ از شما دعوت می‌کنیم آن‌ها را امتحان کنید.'))
+    d.table([x('What', 'چه چیزی'), x('Where', 'کجا'), x('Why it matters', 'چرا مهم است')], [
+        [x('Live web app', 'برنامهٔ وب زنده'), URL, x('Persian and English, works on phones; nothing to install', 'فارسی و انگلیسی، روی تلفن همراه؛ بدون نصب')],
+        [x('Driver replay (simulation)', 'بازپخش راننده (شبیه‌سازی)'), URL + '/replay.html',
+         x('Frame-by-frame replay of drivers the system never saw: eyes drawn from the data, risk, warnings, what it learned, adaptation events',
+           'بازپخش فریم‌به‌فریم رانندگانی که سامانه ندیده: چشم‌های رسم‌شده از داده، ریسک، هشدارها، آنچه آموخته، رویدادهای تطبیق')],
+        [x('Live webcam test', 'آزمون زندهٔ وب‌کم'), URL + '/live.html',
+         x('The system learns your eyes in about two minutes; only eye measurements leave the browser, no video',
+           'سامانه چشم‌های شما را در حدود دو دقیقه یاد می‌گیرد؛ فقط اندازه‌گیری چشم از مرورگر خارج می‌شود، نه ویدئو')],
+        [x('Real-world validation', 'اعتبارسنجی در دنیای واقعی'), x('Report, Section 7', 'گزارش، بخش ۷'),
+         x('Nine scripted webcam driving scenarios; five failure modes found and fixed; before/after results', 'نُه سناریوی رانندگی با وب‌کم؛ پنج حالت شکست پیدا و رفع شد؛ نتایج پیش و پس')],
+        [x('Technical documentation', 'مستندات فنی'), '3_documents/' + lang, x('Architecture, modules, API, deployment, in-vehicle installation', 'معماری، ماژول‌ها، API، استقرار، نصب در خودرو')],
+        [x('Research paper', 'مقالهٔ پژوهشی'), '3_documents/' + lang, x('The method and results in paper form', 'روش و نتایج به شکل مقاله')],
+        [x('Business plan', 'طرح کسب‌وکار'), '3_documents/' + lang, x('Market, product, pilot with Kerman Motor, roadmap, risks', 'بازار، محصول، طرح آزمایشی با کرمان‌موتور، نقشهٔ راه، ریسک‌ها')],
+        [x('Public code repository', 'مخزن عمومی کد'), 'github.com/Mahdi-Abbasi-2001/dms01-adaptive-drowsiness', x('Full development history', 'تاریخچهٔ کامل توسعه')],
+    ], x('Table 2. Extra material.', 'جدول ۲. مطالب افزوده.'))
+    d.h(x('3. Try it in three minutes', '۳. در سه دقیقه امتحان کنید'))
+    d.ul([x(f'Open {URL}/live.html in Chrome on a laptop, press "Start camera" and allow camera access.',
+            f'صفحهٔ {URL}/live.html را در Chrome روی لپ‌تاپ باز کنید، «روشن کردن دوربین» را بزنید و اجازهٔ دسترسی بدهید.'),
+          x('Look at the screen normally for about two minutes: the learning bar fills as the system learns your eyes.',
+            'حدود دو دقیقه عادی به صفحه نگاه کنید: نوار یادگیری با یادگیری چشم‌های شما پر می‌شود.'),
+          x('Close your eyes for 2–3 seconds: the drowsiness alarm appears (about 2 s after the eyes close).',
+            'چشم‌هایتان را ۲ تا ۳ ثانیه ببندید: هشدار خواب‌آلودگی ظاهر می‌شود (حدود ۲ ثانیه پس از بسته شدن چشم).'),
+          x('Look down at your phone for a few seconds: the purple LOOKING DOWN warning appears instead of a drowsiness alarm.',
+            'چند ثانیه به گوشی نگاه کنید: به جای هشدار خواب‌آلودگی، هشدار بنفش «نگاه به پایین» ظاهر می‌شود.'),
+          x('The charts explain themselves: your eye openness against your learned normal, and the risk against the warning threshold.',
+            'نمودارها خودشان را توضیح می‌دهند: باز بودن چشم شما در برابر حالت عادی آموخته‌شده، و ریسک در برابر آستانهٔ هشدار.')])
+    d.h(x('4. Key results at a glance', '۴. نتایج اصلی در یک نگاه'))
+    rows = [[x('New drivers (D01): AUROC / worst driver', 'رانندگان جدید (D01): AUROC / بدترین راننده'), f'{f(K["auc_a"])} / {f(K["worst_a"])}', x(f'static model {f(K["auc_s"])} / {f(K["worst_s"])}; published 0.626', f'مدل ثابت {f(K["auc_s"])} / {f(K["worst_s"])}؛ نتیجهٔ منتشرشده 0.626')],
+            [x('Recall / false-alarm rate / macro-F1 (level 1)', 'نرخ تشخیص / هشدار کاذب / Macro-F1 (سطح ۱)'), f'{f(K["rec_a"])} / {f(K["far_a"])} / {f(K["f1_a"])}', x(f'static {f(mean(D, "static", "recall"))} / {f(K["far_s"])} / {f(K["f1_s"])}', f'ثابت {f(mean(D, "static", "recall"))} / {f(K["far_s"])} / {f(K["f1_s"])}')],
+            [x('Unsafe adaptation (recall lost to adaptation)', 'تطبیق ناایمن (نرخ تشخیص ازدست‌رفته به‌خاطر تطبیق)'), f'{unsafe_loss:.3f}', x('adaptive recall does not decline during long drowsiness', 'نرخ تشخیص تطبیقی در خواب‌آلودگی طولانی کاهش نمی‌یابد')],
+            [x('Inference / adaptation time on a CPU', 'زمان استنتاج / تطبیق روی CPU'), f'{us_frame:.0f} / {AT["adaptation_us_per_frame"]:.0f} µs' if AT else f'{us_frame:.0f} µs', x('per frame; budget at 30 fps is 33,000 µs', 'برای هر فریم؛ بودجه در ۳۰ فریم بر ثانیه ۳۳٬۰۰۰ میکروثانیه است')]]
+    if WEB is not None:
+        al = WEB.alert_min.sum()
+        rows.append([x('Webcam: acted drowsy episodes detected', 'وب‌کم: تشخیص دوره‌های خواب‌آلودگی نمایشی'), x('all', 'همه'),
+                     x(f'{len(WEB)} sessions, {WEB.minutes.sum():.0f} min; siren during alert time {(WEB.L2_time_share_alert * WEB.alert_min).sum() / al:.0%}',
+                       f'{len(WEB)} جلسه، {WEB.minutes.sum():.0f} دقیقه؛ آژیر در زمان هوشیاری {(WEB.L2_time_share_alert * WEB.alert_min).sum() / al:.0%}')])
+    d.table([x('Measure', 'معیار'), x('Result', 'نتیجه'), x('Context', 'زمینه')], rows,
+            x('Table 3. From the report (Sections 5 and 7).', 'جدول ۳. برگرفته از گزارش (بخش‌های ۵ و ۷).'))
     return d
 
 
@@ -670,3 +798,4 @@ if __name__ == '__main__':
         tech_doc(lang).build(out / f'DMS01_technical_documentation{sfx}')
         paper(lang).build(out / f'DMS01_paper{sfx}', columns=2, serif=lang == 'en', docx_font='Times New Roman' if lang == 'en' else 'Calibri')
         business_plan(lang).build(out / f'DMS01_business_plan{sfx}')
+        judges_guide(lang).build(out / f'DMS01_judges_guide{sfx}')
