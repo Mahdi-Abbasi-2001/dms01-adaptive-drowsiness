@@ -835,6 +835,17 @@ def build(lang):
          'دربارهٔ چشم‌های کاربر چه آموخته است، با و بدون تطبیق. همهٔ کتابخانه‌ها و مدل چهره همراه برنامه‌اند و بدون اینترنت اجرا '
          'می‌شود. رابط کاربری دوزبانه است (پیش‌فرض فارسی، و انگلیسی)، روی تلفن همراه کار می‌کند و در https://drowsiness.mahdidev.ir '
          'مستقر است.'))
+    IMG(FIG / 'app_replay.png', 13, x('Figure 7. Dataset replay of a driver the system never saw in training, at a drowsiness alarm: eyes drawn from the '
+                                      'recorded EAR, probability, uncertainty, adaptive parameters, adaptation status and warning history (booklet part F).',
+                                      'شکل ۷. بازپخش داده‌های رانندهٔ ناآشنا در لحظهٔ هشدار خواب‌آلودگی: چشم‌های رسم‌شده از EAR ثبت‌شده، احتمال، عدم قطعیت، '
+                                      'پارامترهای تطبیقی، وضعیت تطبیق و تاریخچهٔ هشدار (بند «و» دفترچه).'))
+    IMG(FIG / 'app_live.png', 17, x('Figure 8. Live webcam test (team member, laptop camera). Left: alert, while the system is still learning the user\'s eyes '
+                                    '(learning bar), state OK. Right: eyes closed with the head dropping, a microsleep: DROWSINESS ALARM. Only eye measurements '
+                                    'leave the browser.',
+                                    'شکل ۸. آزمون زندهٔ وب‌کم (یکی از اعضای تیم، دوربین لپ‌تاپ). چپ: هوشیار، در حالی که سامانه هنوز چشم‌های کاربر را یاد '
+                                    'می‌گیرد (نوار یادگیری)، وضعیت «عادی». راست: بسته شدن چشم و افتادن سر، یک ریزخواب: «هشدار خواب‌آلودگی». فقط اندازه‌گیری چشم '
+                                    'از مرورگر خارج می‌شود.'))
+
     # ---------------------------------------------------------------- 10. compliance
     H(x('10. Compliance with the booklet', '۱۰. انطباق با دفترچه'))
     Pp(x('Every requirement, rule, output and metric of challenge DMS-01 and where this report and the code address it.',

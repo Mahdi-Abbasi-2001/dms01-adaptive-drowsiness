@@ -228,6 +228,9 @@ def tech_doc(lang):
     ], x('Table 8. Pages. All pages are bilingual (Persian default, English) and work on phones.',
          'جدول ۸. صفحه‌ها. همهٔ صفحه‌ها دوزبانه‌اند (پیش‌فرض فارسی، و انگلیسی) و روی تلفن همراه کار می‌کنند.'))
 
+    d.img(ROOT / 'report' / 'fig' / 'app_replay.png', 12, x('Figure 2. Dataset replay page at a drowsiness alarm.', 'شکل ۲. صفحهٔ بازپخش داده در لحظهٔ هشدار خواب‌آلودگی.'))
+    d.img(ROOT / 'report' / 'fig' / 'app_live.png', 17, x('Figure 3. Live webcam page: alert while learning (left) and a microsleep alarm (right).',
+                                                        'شکل ۳. صفحهٔ آزمون زندهٔ وب‌کم: هوشیار در حال یادگیری (چپ) و آژیر ریزخواب (راست).'))
     d.h(x('8. Installation and running', '۸. نصب و اجرا'))
     d.ul([x('pip install -r requirements.txt (and requirements-dev.txt for report and demo generation).', 'pip install -r requirements.txt (و requirements-dev.txt برای ساخت گزارش و دمو).'),
           x('Place the reference CSV at data/dms01/eye_features.csv.', 'فایل CSV مرجع را در data/dms01/eye_features.csv قرار دهید.'),

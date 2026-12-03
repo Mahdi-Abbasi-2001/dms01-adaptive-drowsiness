@@ -137,6 +137,7 @@ ol.steps { padding-inline-start: 18px; margin: 6px 0; font-size: 13px; color: va
     </section>
 
     <aside class="card extra">
+      <div id="recPanel" style="display:none">  <!-- team-only session recorder: shown with live.html?record=1 -->
       <div class="section-title" style="margin-top:0;padding-top:0;border-top:0" data-i18n="rec_t"></div>
       <p class="note" style="margin-bottom:8px" data-i18n="rec_note"></p>
       <div class="controls" style="gap:6px">
@@ -145,7 +146,8 @@ ol.steps { padding-inline-start: 18px; margin: 6px 0; font-size: 13px; color: va
         <button class="btn" id="dlBtn" disabled data-i18n="rec_dl"></button>
       </div>
       <div id="recInfo" class="small muted" style="margin-top:6px"></div>
-      <div class="section-title" data-i18n="howto_t"></div>
+      </div>
+      <div class="section-title" id="howtoTitle" data-i18n="howto_t"></div>
       <ol class="steps"><li data-i18n="howto1"></li><li data-i18n="howto2"></li><li data-i18n="howto3"></li><li data-i18n="howto4"></li><li data-i18n="howto5"></li></ol>
       <p class="note" data-i18n="tip"></p>
     </aside>
@@ -341,6 +343,8 @@ $('dlBtn').onclick = () => {
   $('lblBtn').dataset.i18n = 'rec_drowsy'; $('lblBtn').textContent = T('rec_drowsy');
 };
 setInterval(recUpdate, 1000);
+if (new URLSearchParams(location.search).has('record')) $('recPanel').style.display = '';
+else $('howtoTitle').style.cssText = 'margin-top:0;padding-top:0;border-top:0';
 
 $('start').onclick = () => start().catch(e => { msg('m_error', null, e.message); $('start').disabled = false; });
 $('reset').onclick = async () => { await api('/api/reset'); learnedOnce = false; last = {}; render(); };
