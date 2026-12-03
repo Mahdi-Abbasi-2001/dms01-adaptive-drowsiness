@@ -18,7 +18,7 @@ from docx.shared import Cm, Pt, RGBColor
 ACCENT = (0x1f, 0x3b, 0x73)
 FONT_FA = Path(__file__).resolve().parent.parent / 'demo' / 'assets' / 'fonts' / 'Vazirmatn-var.woff2'
 # inline formulas keep left-to-right order inside Persian text (Unicode isolates)
-LTR_TOKENS = ['1_technical_report', '2_source_code.zip', '3_documents/fa', '3_documents/en', '0_judges_guide', '(EAR−c)/(b−c)', 'w = n/(n0+n)', 'α = 0.1', 'EAR/b', 'max(0, off − adaptive)', 'k·(1 − w)', 'n/(n0+n)']
+LTR_TOKENS = ['4_demo_video', '1_technical_report', '2_source_code.zip', '3_documents/fa', '3_documents/en', '0_judges_guide', '(EAR−c)/(b−c)', 'w = n/(n0+n)', 'α = 0.1', 'EAR/b', 'max(0, off − adaptive)', 'k·(1 − w)', 'n/(n0+n)']
 _re = None
 
 

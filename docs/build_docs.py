@@ -753,6 +753,8 @@ def judges_guide(lang):
     d.p(x('We built more than the booklet asks for. Each item below supports a claim in the report; we invite you to try them.',
           'بیش از آنچه دفترچه خواسته ساخته‌ایم. هر مورد زیر پشتوانهٔ یکی از ادعاهای گزارش است؛ از شما دعوت می‌کنیم آن‌ها را امتحان کنید.'))
     d.table([x('What', 'چه چیزی'), x('Where', 'کجا'), x('Why it matters', 'چرا مهم است')], [
+        [x('Demo video (3.5 min, Persian narration)', 'ویدئوی نمایشی (۳٫۵ دقیقه، با گفتار فارسی)'), '4_demo_video',
+         x('The live app in action: driver replay, and a real webcam test with a microsleep alarm', 'برنامهٔ زنده در عمل: بازپخش راننده و آزمون واقعی وب‌کم با آژیر ریزخواب')],
         [x('Live web app', 'برنامهٔ وب زنده'), URL, x('Persian and English, works on phones; nothing to install', 'فارسی و انگلیسی، روی تلفن همراه؛ بدون نصب')],
         [x('Driver replay (simulation)', 'بازپخش راننده (شبیه‌سازی)'), URL + '/replay.html',
          x('Frame-by-frame replay of drivers the system never saw: eyes drawn from the data, risk, warnings, what it learned, adaptation events',
